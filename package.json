@@ -15,7 +15,9 @@
     "lint": "eslint .",
     "test": "npm run test -w server",
     "build": "npm run build -w client",
-    "test:e2e": "playwright test -c e2e/playwright.config.js"
+    "test:e2e": "playwright test -c e2e/playwright.config.js",
+    "screenshots": "playwright test -c e2e/playwright.screenshots.config.js",
+    "test:report": "node scripts/run-test-report.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
