@@ -74,4 +74,36 @@ The commits for items 1–5 (`266f1c0`, `23047d1`, `bedf9f0`, `723767e`) were ma
 
 ---
 
+## Activity contribution and verification
+
+| Activity | Contribution and evidence |
+|---|---|
+| Foundation and core features | Set up workspaces, client/server scaffolding and the test harness, then built authentication, listings and Explore. Phases were handed back for developer review ([Record 1](#record-1-building-the-foundation-and-the-first-features-from-the-plan)). |
+| Borrow-request security review | Found stale approval and item-status information leaks; both fixes were covered by integration tests ([Record 2](#record-2-security-review-of-borrow-requests-two-real-bugs-found-and-fixed)). |
+| Git workflow issue | Investigated a stale branch checkout; verified committed work on `main` and `origin/main`, then returned to `main` ([Record 3](#record-3-a-tooling-problem-and-how-it-was-contained)). |
+| Dependency audit | Investigated audit findings, upgraded the test-only dependency, and recorded a final audit result of zero vulnerabilities ([Record 4](#record-4-a-failing-plan-check-investigated-before-acting)). |
+
+## Code0 in the development workflow
+
+[Code0 on the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=frigga.code0&utm_source=chatgpt.com) supports more than code generation. In CampusLoop, the documented workflow included phase planning, repository investigation, security review, test verification and Git troubleshooting.
+
+| Capability | How it supports development |
+|---|---|
+| Repository context and Code Graph | Maps files, modules, routes and dependencies to help assess change impact. |
+| Chat and Functions | Finds repository symbols and traces a feature across files and request paths. |
+| Specialist agents | Supports focused review, security, Git, debugging and test-writing work. |
+| Git Tree | Visualizes history, branches, diffs and working-tree changes; supports common Git operations. |
+| Plans, Tasks and modes | Breaks larger work into reviewable phases with developer approval. |
+| Multi-repository context and Session Usage | Shares repository context and helps review agent activity and tool usage. |
+
+## Running the project locally
+
+Requirements are Node.js 24 (22.9 or newer works) and a MongoDB replica set; Atlas is the simplest option. From the repository root, install dependencies with `npm install`, copy `server/.env.example` to `server/.env`, set `MONGODB_URI`, a strong `JWT_SECRET`, and the local `CLIENT_ORIGIN`, then run `npm run dev`. The client is at `http://localhost:5173`; the API runs on port 5000 and is proxied under `/api`. See [README.md](../README.md) for the full setup.
+
+Useful checks: `npm run lint`, `npm test`, `npm run test:e2e`, `npm run build` and `npm audit`.
+
+## Known limitations and deployment status
+
+The live app is [CampusLoop](https://campus-loop-liard.vercel.app/); its [API health check](https://campusloop-xgca.onrender.com/api/v1/health) reports the database connected. Images are HTTPS links rather than uploads; notifications are polled; there is no email verification, password reset, messaging, payments, admin role, dispute handling, overdue reminders or cancellation after approval. Smart Match has a limited synonym dictionary and does not use location. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) for the full list and [DEPLOYMENT.md](DEPLOYMENT.md) for deployment details.
+
 

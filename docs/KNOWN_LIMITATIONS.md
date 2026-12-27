@@ -4,7 +4,7 @@ An honest list of what CampusLoop does **not** do, where it is weaker than it lo
 
 ## Deployment status
 
-- **The app is not deployed from this repository's history.** Everything needed is committed (`render.yaml`, `client/vercel.json`, [DEPLOYMENT.md](DEPLOYMENT.md)), but the Render and Vercel services, the MongoDB Atlas cluster and their secrets belong to the developer's accounts. There is therefore **no live demo link** here. `client/vercel.json` contains a deliberate placeholder host (`replace-with-your-render-host.invalid`) that must be replaced with the real Render host before deploying; until then every `/api` call from a Vercel build would fail.
+- **The app is deployed.** The [live frontend](https://campus-loop-liard.vercel.app/) runs on Vercel and its API is on Render; the [API health check](https://campusloop-xgca.onrender.com/api/v1/health) reports the database connected. The services and secrets are account-specific. To deploy your own instance, follow [DEPLOYMENT.md](DEPLOYMENT.md) and configure your Render host in `client/vercel.json` along with the required environment variables.
 - **CI is not enabled.** The workflow is in `docs/ci-workflow.yml` (valid YAML; every command in it was run locally, with the results in [TEST_REPORT.md](TEST_REPORT.md)). It is not in `.github/workflows/` because GitHub rejected the push: the credential used lacked the `workflow` scope. Run `gh auth refresh -s workflow`, copy the file to `.github/workflows/ci.yml` and push to enable it.
 - The free Render plan sleeps when idle; the first request afterwards can take about a minute.
 
