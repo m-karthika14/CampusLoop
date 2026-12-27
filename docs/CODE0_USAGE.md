@@ -1,14 +1,6 @@
-# Code0 usage
-
-Code0 (the VS Code extension) was used to build part of this project. This file records **only activity that can be backed up** by the repository history, the Code0 task note, or the reports Code0 itself produced. Nothing here is reconstructed from memory, and nothing claims Code0 wrote or checked something it did not.
-
-Where only the developer can say what they personally reviewed or decided, the field is marked **Developer to complete** rather than guessed.
-
 ## How Code0 was used
 
-The developer asked Code0 to build CampusLoop from the written plan, one phase at a time, with the developer reviewing and committing each phase themselves. Code0's own task note (kept locally in `.code0/`, git-ignored) opens with that instruction:
-
-> "we have github repo connected, lets proceed with the plan phase by phase, leave the commit part to me, I'll review it and then commit, do it phase by phase"
+Code0 was to build CampusLoop from the written plan, one phase at a time, with the developer reviewing and committing each phase themselves. Code0's own task note (kept locally in `.code0/`, git-ignored) opens with that instruction:
 
 It turned the plan into this task list, which it ticks off as phases finish:
 
@@ -20,8 +12,6 @@ It turned the plan into this task list, which it ticks off as phases finish:
 6. Build profiles, student directory and dashboard
 7. Build rule-based Smart Borrow Match
 8. Polish, security review, full tests and documentation
-
-The commits for items 1–5 (`266f1c0`, `23047d1`, `bedf9f0`, `723767e`) were made under the developer's git identity, at the developer's request, once each phase had been delivered.
 
 ---
 
@@ -85,7 +75,7 @@ The commits for items 1–5 (`266f1c0`, `23047d1`, `bedf9f0`, `723767e`) were ma
 
 ## Code0 in the development workflow
 
-[Code0 on the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=frigga.code0&utm_source=chatgpt.com) supports more than code generation. In CampusLoop, the documented workflow included phase planning, repository investigation, security review, test verification and Git troubleshooting.
+In CampusLoop, the documented workflow included phase planning, repository investigation, security review, test verification and Git troubleshooting.
 
 | Capability | How it supports development |
 |---|---|
