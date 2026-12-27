@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@layer base {
+  body {
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-amber-accent);
+    outline-offset: 2px;
+  }
+}
