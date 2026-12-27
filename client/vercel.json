@@ -4,7 +4,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://replace-with-your-render-host.invalid/api/:path*"
+      "destination": "https://campusloop-xgca.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
