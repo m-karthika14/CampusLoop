@@ -1,5 +1,8 @@
 import { EmptyState } from '../../../components/ui/EmptyState.jsx';
 import { ErrorState } from '../../../components/ui/ErrorState.jsx';
+import { btn } from '../../../components/ui/buttonStyles.js';
+import { Em, PageHeader } from '../../../components/ui/PageHeader.jsx';
+import { Skeleton } from '../../../components/ui/Skeleton.jsx';
 import { RequestCard } from '../components/RequestCard.jsx';
 import { RequestsSubNav } from '../components/RequestsSubNav.jsx';
 import { useDecideRequest, useReceivedRequests } from '../requests.hooks.js';
@@ -9,23 +12,17 @@ function DecisionButtons({ requestId }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => decide.mutate('approved')}
-        disabled={decide.isPending}
-        className="rounded bg-forest px-3 py-1 text-sm text-cream disabled:opacity-60"
-      >
+      <button type="button" onClick={() => decide.mutate('approved')} disabled={decide.isPending} className={btn('primary', 'sm')}>
         Approve
       </button>
-      <button
-        type="button"
-        onClick={() => decide.mutate('rejected')}
-        disabled={decide.isPending}
-        className="rounded border border-red-700 px-3 py-1 text-sm text-red-700 disabled:opacity-60"
-      >
+      <button type="button" onClick={() => decide.mutate('rejected')} disabled={decide.isPending} className={btn('danger', 'sm')}>
         Reject
       </button>
-      {decide.isError && <p role="alert" className="text-sm text-red-800">{decide.error.message}</p>}
+      {decide.isError && (
+        <p role="alert" className="w-full text-sm font-medium text-clay">
+          {decide.error.message}
+        </p>
+      )}
     </>
   );
 }
@@ -35,16 +32,31 @@ export function ReceivedRequestsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-forest">Requests for your items</h1>
+      <PageHeader
+        eyebrow="Requests"
+        title={
+          <>
+            Asked of <Em>you.</Em>
+          </>
+        }
+        description="Students who want to borrow your items. Approve to lock in the dates."
+        size="md"
+      />
       <RequestsSubNav />
-      <div className="mt-4">
-        {isPending && <p role="status">Loading requests…</p>}
+      <div className="mt-8">
+        {isPending && (
+          <div role="status" aria-label="Loading requests" className="space-y-4">
+            {[0, 1].map((row) => (
+              <Skeleton key={row} className="h-40 rounded-3xl" />
+            ))}
+          </div>
+        )}
         {isError && <ErrorState message="We could not load your requests." onRetry={refetch} />}
         {requests && requests.length === 0 && <EmptyState>No one has requested your items yet.</EmptyState>}
         {requests && requests.length > 0 && (
-          <ul className="space-y-3">
-            {requests.map((req) => (
-              <RequestCard key={req.id} request={req} counterpartLabel="Borrower" counterpartName={req.borrower.name}>
+          <ul className="space-y-4">
+            {requests.map((req, index) => (
+              <RequestCard key={req.id} request={req} index={index} counterpartLabel="Borrower" counterpart={req.borrower}>
                 {req.status === 'pending' && <DecisionButtons requestId={req.id} />}
               </RequestCard>
             ))}

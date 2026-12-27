@@ -1,14 +1,38 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 
+import { EASE_OUT } from '../../../components/motion/primitives.jsx';
+import { fieldClass } from '../../../components/shared/FormField.jsx';
 import { EmptyState } from '../../../components/ui/EmptyState.jsx';
 import { ErrorState } from '../../../components/ui/ErrorState.jsx';
+import { Em, PageHeader } from '../../../components/ui/PageHeader.jsx';
 import { Pagination } from '../../../components/ui/Pagination.jsx';
+import { Skeleton } from '../../../components/ui/Skeleton.jsx';
 import { useDebounce } from '../../../hooks/useDebounce.js';
 import { useCurrentUser } from '../../auth/auth.hooks.js';
 import { ItemCard } from '../components/ItemCard.jsx';
 import { ITEM_CATEGORIES, ITEM_CONDITIONS } from '../item.constants.js';
 import { listItems } from '../items.api.js';
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 22, scale: 0.97 },
+  show: (index) => ({ opacity: 1, y: 0, scale: 1, transition: { duration: 0.5, delay: Math.min(index, 8) * 0.05, ease: EASE_OUT } }),
+  exit: { opacity: 0, scale: 0.95, transition: { duration: 0.15 } },
+};
+
+function Select({ id, label, value, onChange, children }) {
+  return (
+    <div>
+      <label htmlFor={id} className="block text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">
+        {label}
+      </label>
+      <select id={id} value={value} onChange={onChange} className={fieldClass}>
+        {children}
+      </select>
+    </div>
+  );
+}
 
 export function ExploreItemsPage() {
   const { data: user } = useCurrentUser();
@@ -20,9 +44,10 @@ export function ExploreItemsPage() {
   const debouncedSearch = useDebounce(search);
 
   const params = { search: debouncedSearch, category, condition, sort, page };
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data, isPending, isError, isFetching, refetch } = useQuery({
     queryKey: ['items', 'explore', params],
     queryFn: () => listItems(params),
+    placeholderData: keepPreviousData,
   });
 
   function resetToFirstPage(setter) {
@@ -34,88 +59,83 @@ export function ExploreItemsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-forest">Explore items</h1>
-      <div className="mt-4 grid gap-3 sm:grid-cols-4">
-        <div className="sm:col-span-2">
+      <PageHeader
+        eyebrow="Explore"
+        title={
+          <>
+            Everything on <Em>the shelf.</Em>
+          </>
+        }
+        description="Browse what students are happy to lend. Know exactly what you need? Try Smart Match."
+      />
+
+      <section aria-label="Filters" className="mt-8 rounded-3xl border border-forest/10 bg-white/70 p-4 shadow-card backdrop-blur sm:p-5">
+        <div className="relative">
           <label htmlFor="search" className="sr-only">
             Search
           </label>
+          <svg className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-forest/60" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="9" cy="9" r="6" />
+            <path d="M14 14l4 4" />
+          </svg>
           <input
             id="search"
             type="search"
             placeholder="Search items…"
             value={search}
             onChange={(event) => resetToFirstPage(setSearch)(event.target.value)}
-            className="w-full rounded border border-forest/40 bg-white px-3 py-2"
+            className="w-full rounded-2xl border border-forest/20 bg-cream py-3.5 pl-12 pr-4 text-lg text-ink transition placeholder:text-ink-soft/60 hover:border-forest/40 focus:border-forest focus:outline-none focus:ring-4 focus:ring-amber-accent/30"
           />
         </div>
-        <div>
-          <label htmlFor="category" className="sr-only">
-            Category
-          </label>
-          <select
-            id="category"
-            value={category}
-            onChange={(event) => resetToFirstPage(setCategory)(event.target.value)}
-            className="w-full rounded border border-forest/40 bg-white px-3 py-2"
-          >
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <Select id="category" label="Category" value={category} onChange={(event) => resetToFirstPage(setCategory)(event.target.value)}>
             <option value="">All categories</option>
             {ITEM_CATEGORIES.map((option) => (
               <option key={option} value={option}>
                 {option}
               </option>
             ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="condition" className="sr-only">
-            Condition
-          </label>
-          <select
-            id="condition"
-            value={condition}
-            onChange={(event) => resetToFirstPage(setCondition)(event.target.value)}
-            className="w-full rounded border border-forest/40 bg-white px-3 py-2"
-          >
+          </Select>
+          <Select id="condition" label="Condition" value={condition} onChange={(event) => resetToFirstPage(setCondition)(event.target.value)}>
             <option value="">Any condition</option>
             {ITEM_CONDITIONS.map((option) => (
               <option key={option} value={option}>
                 {option}
               </option>
             ))}
-          </select>
+          </Select>
+          <Select id="sort" label="Sort by" value={sort} onChange={(event) => resetToFirstPage(setSort)(event.target.value)}>
+            <option value="newest">Newest</option>
+            <option value="title">Title</option>
+          </Select>
         </div>
-      </div>
-      <div className="mt-3">
-        <label htmlFor="sort" className="mr-2">
-          Sort by
-        </label>
-        <select
-          id="sort"
-          value={sort}
-          onChange={(event) => resetToFirstPage(setSort)(event.target.value)}
-          className="rounded border border-forest/40 bg-white px-3 py-2"
-        >
-          <option value="newest">Newest</option>
-          <option value="title">Title</option>
-        </select>
-      </div>
+      </section>
 
-      <div className="mt-6">
-        {isPending && <p role="status">Loading items…</p>}
-        {isError && <ErrorState message="We could not load items." onRetry={refetch} />}
+      <section aria-label="Results" className={`mt-8 transition-opacity duration-300 ${isFetching && !isPending ? 'opacity-60' : 'opacity-100'}`}>
+        {isPending && (
+          <div role="status" aria-label="Loading items" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }, (_, index) => (
+              <Skeleton key={index} className="h-72 rounded-3xl" />
+            ))}
+          </div>
+        )}
+        {isError && !data && <ErrorState message="We could not load items." onRetry={refetch} />}
         {data && data.items.length === 0 && <EmptyState>No items match your search.</EmptyState>}
         {data && data.items.length > 0 && (
           <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {data.items.map((item) => (
-                <ItemCard key={item.id} item={item} isOwn={item.owner.id === user?.id} />
-              ))}
-            </div>
+            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <AnimatePresence mode="popLayout">
+                {data.items.map((item, index) => (
+                  <motion.li key={item.id} layout variants={cardVariants} custom={index} initial="hidden" animate="show" exit="exit">
+                    <ItemCard item={item} isOwn={item.owner.id === user?.id} />
+                  </motion.li>
+                ))}
+              </AnimatePresence>
+            </ul>
             <Pagination page={data.page} totalPages={data.totalPages} onPageChange={setPage} />
           </>
         )}
-      </div>
+      </section>
     </>
   );
 }

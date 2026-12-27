@@ -1,21 +1,68 @@
+import { motion } from 'motion/react';
+import { Link } from 'react-router-dom';
+
+import { EASE_OUT } from '../../../components/motion/primitives.jsx';
+import { Avatar, toneFor } from '../../../components/ui/Avatar.jsx';
+import { ArrowRightIcon } from '../../../components/ui/icons.jsx';
 import { formatDate } from '../../../utils/formatDate.js';
+import { timeAgo } from '../../../utils/formatTime.js';
 import { RequestStatusBadge } from './RequestStatusBadge.jsx';
 
-export function RequestCard({ request, counterpartLabel, counterpartName, children }) {
+function Thumbnail({ item }) {
+  const tone = toneFor(item.id);
+  return item.imageUrl ? (
+    <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />
+  ) : (
+    <div className="grid h-full w-full place-items-center font-display text-3xl font-semibold" style={{ backgroundColor: tone.bg, color: tone.fg }} aria-hidden="true">
+      {item.title.charAt(0).toUpperCase()}
+    </div>
+  );
+}
+
+export function RequestCard({ request, counterpartLabel, counterpart, index = 0, children }) {
   return (
-    <li className="rounded border border-forest/20 bg-white p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-semibold text-forest">{request.item.title}</p>
-        <RequestStatusBadge status={request.status} />
+    <motion.li
+      layout="position"
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: Math.min(index, 6) * 0.06, ease: EASE_OUT }}
+      className="grid overflow-hidden rounded-3xl border border-forest/10 bg-white shadow-card sm:grid-cols-[8rem_minmax(0,1fr)]"
+    >
+      <div className="h-28 sm:h-auto">
+        <Thumbnail item={request.item} />
       </div>
-      <p className="mt-1 text-sm">
-        {formatDate(request.startDate)} – {formatDate(request.endDate)}
-      </p>
-      <p className="mt-1 text-sm text-forest/70">
-        {counterpartLabel}: {counterpartName}
-      </p>
-      {request.message && <p className="mt-2 text-sm italic">"{request.message}"</p>}
-      {children && <div className="mt-3 flex gap-2">{children}</div>}
-    </li>
+      <div className="p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2 className="font-display text-2xl font-semibold leading-snug text-forest">
+            <Link to={`/items/${request.item.id}`} className="underline-offset-4 hover:underline">
+              {request.item.title}
+            </Link>
+          </h2>
+          <RequestStatusBadge status={request.status} />
+        </div>
+
+        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold text-ink">
+          <span className="rounded-xl bg-cream px-3 py-1">{formatDate(request.startDate)}</span>
+          <span aria-hidden="true" className="text-forest/40">
+            <ArrowRightIcon size={18} />
+          </span>
+          <span className="sr-only">to</span>
+          <span className="rounded-xl bg-cream px-3 py-1">{formatDate(request.endDate)}</span>
+        </p>
+
+        <p className="mt-3 flex items-center gap-2 text-sm text-ink-soft">
+          <Avatar name={counterpart.name} seed={counterpart.id} size={24} />
+          {counterpartLabel}:{' '}
+          <Link to={`/students/${counterpart.id}`} className="font-semibold text-forest underline-offset-4 hover:underline">
+            {counterpart.name}
+          </Link>
+          <span aria-hidden="true">·</span>
+          {timeAgo(request.createdAt)}
+        </p>
+
+        {request.message && <p className="mt-3 border-l-2 border-amber-accent pl-3 italic text-ink/85">“{request.message}”</p>}
+        {children && <div className="mt-4 flex flex-wrap items-center gap-2">{children}</div>}
+      </div>
+    </motion.li>
   );
 }

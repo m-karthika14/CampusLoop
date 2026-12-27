@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useMatches } from 'react-router-dom';
 
 import { useCurrentUser, useLogout } from '../../features/auth/auth.hooks.js';
+import { NotificationBell } from '../../features/notifications/components/NotificationBell.jsx';
 import { EASE_OUT } from '../motion/primitives.jsx';
 import { Avatar } from '../ui/Avatar.jsx';
 import { LoopMark } from '../ui/LoopMark.jsx';
@@ -71,6 +72,7 @@ export function AppLayout() {
             >
               Add an item
             </Link>
+            <NotificationBell active={pathname.startsWith('/notifications')} />
             <Link
               to="/profile"
               aria-label="Your profile"
@@ -116,7 +118,7 @@ export function AppLayout() {
               className="overflow-hidden md:hidden"
             >
               <nav aria-label="Mobile" className="flex flex-col gap-1 px-4 pb-5 pt-1 sm:px-6">
-                {[...NAV_ITEMS, { to: '/items/new', label: 'Add an item', prefix: '/items/new' }, { to: '/profile', label: 'Your profile', prefix: '/profile' }].map((item) => (
+                {[...NAV_ITEMS, { to: '/items/new', label: 'Add an item', prefix: '/items/new' }, { to: '/notifications', label: 'Notifications', prefix: '/notifications' }, { to: '/profile', label: 'Your profile', prefix: '/profile' }].map((item) => (
                   <Link
                     key={item.to}
                     to={item.to}

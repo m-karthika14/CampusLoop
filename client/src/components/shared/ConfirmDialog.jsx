@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 
+import { btn } from '../ui/buttonStyles.js';
+
 /** A native <dialog>: the browser already handles the focus trap and Escape-to-close. */
 export function ConfirmDialog({ open, title, description, confirmLabel, pending, onConfirm, onCancel }) {
   const dialogRef = useRef(null);
@@ -11,19 +13,19 @@ export function ConfirmDialog({ open, title, description, confirmLabel, pending,
   }, [open]);
 
   return (
-    <dialog ref={dialogRef} onCancel={onCancel} className="rounded-lg p-0 backdrop:bg-black/40">
-      <div className="max-w-sm p-6">
-        <h2 className="text-lg font-semibold text-forest">{title}</h2>
-        <p className="mt-2">{description}</p>
-        <div className="mt-4 flex justify-end gap-3">
-          <button type="button" onClick={onCancel} className="px-3 py-1 underline">
+    <dialog ref={dialogRef} onCancel={onCancel}>
+      <div className="w-[min(92vw,26rem)] p-7">
+        <h2 className="font-display text-2xl font-semibold text-forest">{title}</h2>
+        <p className="mt-2 text-ink-soft">{description}</p>
+        <div className="mt-6 flex justify-end gap-3">
+          <button type="button" onClick={onCancel} className={btn('ghost')}>
             Cancel
           </button>
           <button
             type="button"
             onClick={onConfirm}
             disabled={pending}
-            className="rounded bg-red-700 px-3 py-1 font-medium text-white disabled:opacity-60"
+            className={`${btn('primary')} !bg-clay hover:!bg-[#9c4326]`}
           >
             {pending ? 'Please wait…' : confirmLabel}
           </button>

@@ -24,6 +24,9 @@
   --animate-orbit: orbit 14s linear infinite;
   --animate-spin-slow: orbit 60s linear infinite;
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-ring-spin: orbit 44s linear infinite;
+  --animate-ring-counter: counter-orbit 44s linear infinite;
+  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
 
   @keyframes drift {
     0%,
@@ -37,6 +40,22 @@
   @keyframes orbit {
     to {
       transform: rotate(360deg);
+    }
+  }
+  @keyframes counter-orbit {
+    to {
+      transform: rotate(-360deg);
+    }
+  }
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.45;
+      transform: scale(1.5);
     }
   }
   @keyframes shimmer {

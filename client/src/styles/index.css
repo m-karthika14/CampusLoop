@@ -82,6 +82,37 @@
     animation: var(--animate-shimmer);
   }
 
+  /* Native <dialog> (focus trap and Escape come free) given the same motion as the rest of the app. */
+  dialog {
+    border: 0;
+    border-radius: 1.75rem;
+    padding: 0;
+    color: var(--color-ink);
+    background: white;
+    box-shadow: var(--shadow-lift);
+  }
+  dialog[open] {
+    animation: dialog-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  dialog::backdrop {
+    background: rgb(14 40 34 / 0.45);
+    backdrop-filter: blur(4px);
+  }
+  dialog[open]::backdrop {
+    animation: fade-in 0.3s ease;
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.97);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
   .scrollbar-none {
     scrollbar-width: none;
   }

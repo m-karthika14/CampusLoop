@@ -1,8 +1,11 @@
-import { Link, Outlet } from 'react-router-dom';
+import { Link, Outlet, useMatches } from 'react-router-dom';
 
+import { btn } from '../ui/buttonStyles.js';
 import { LoopMark } from '../ui/LoopMark.jsx';
 
 export function PublicLayout() {
+  const wide = useMatches().some((match) => match.handle?.wide);
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="bg-forest text-cream">
@@ -15,18 +18,16 @@ export function PublicLayout() {
             <Link to="/login" className="rounded-full px-4 py-2 text-cream/85 transition hover:text-cream">
               Log in
             </Link>
-            <Link
-              to="/register"
-              className="rounded-full bg-amber-accent px-4 py-2 font-bold text-forest-deep transition hover:-translate-y-0.5"
-            >
+            <Link to="/register" className={btn('amber', 'sm')}>
               Register
             </Link>
           </nav>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:px-6">
+      <main className={`mx-auto w-full flex-1 px-4 py-10 sm:px-6 sm:py-14 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}>
         <Outlet />
       </main>
+      <footer className="border-t border-forest/10 px-4 py-6 text-center text-sm text-ink-soft">Borrow it. Use it. Loop it back.</footer>
     </div>
   );
 }

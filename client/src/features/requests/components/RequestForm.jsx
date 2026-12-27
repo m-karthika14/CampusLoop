@@ -1,5 +1,7 @@
 import { useId } from 'react';
 
+import { fieldClass, FieldError } from '../../../components/shared/FormField.jsx';
+import { btn } from '../../../components/ui/buttonStyles.js';
 import { useCreateRequest } from '../requests.hooks.js';
 
 export function RequestForm({ itemId, onSent, defaultStartDate, defaultEndDate }) {
@@ -10,15 +12,16 @@ export function RequestForm({ itemId, onSent, defaultStartDate, defaultEndDate }
   const fieldErrors = Object.fromEntries((createRequest.error?.errors ?? []).map((e) => [e.field, e.message]));
 
   return (
-    <div className="mt-6 rounded border border-forest/20 bg-white p-4">
-      <h2 className="font-semibold text-forest">Request to borrow</h2>
+    <section className="rounded-3xl border border-forest/10 bg-white p-6 shadow-card sm:p-7">
+      <h2 className="font-display text-2xl font-semibold text-forest">Request to borrow</h2>
+      <p className="mt-1 text-ink-soft">The end date is the day you give it back, so someone else can collect it that same day.</p>
       {createRequest.error && (
-        <p role="alert" className="mt-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className="mt-4 rounded-2xl border border-clay/30 bg-clay/5 px-4 py-3 font-medium text-clay">
           {createRequest.error.message}
         </p>
       )}
       <form
-        className="mt-3 space-y-3"
+        className="mt-5 space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
           const values = Object.fromEntries(new FormData(event.currentTarget));
@@ -28,9 +31,9 @@ export function RequestForm({ itemId, onSent, defaultStartDate, defaultEndDate }
           );
         }}
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label htmlFor={startId} className="block font-medium">
+            <label htmlFor={startId} className="block text-sm font-semibold text-forest">
               Start date
             </label>
             <input
@@ -40,12 +43,12 @@ export function RequestForm({ itemId, onSent, defaultStartDate, defaultEndDate }
               required
               defaultValue={defaultStartDate}
               aria-invalid={Boolean(fieldErrors.startDate)}
-              className="mt-1 w-full rounded border border-forest/40 bg-white px-3 py-2"
+              className={fieldClass}
             />
-            {fieldErrors.startDate && <p className="mt-1 text-sm text-red-700">{fieldErrors.startDate}</p>}
+            <FieldError>{fieldErrors.startDate}</FieldError>
           </div>
           <div>
-            <label htmlFor={endId} className="block font-medium">
+            <label htmlFor={endId} className="block text-sm font-semibold text-forest">
               End date
             </label>
             <input
@@ -55,30 +58,21 @@ export function RequestForm({ itemId, onSent, defaultStartDate, defaultEndDate }
               required
               defaultValue={defaultEndDate}
               aria-invalid={Boolean(fieldErrors.endDate)}
-              className="mt-1 w-full rounded border border-forest/40 bg-white px-3 py-2"
+              className={fieldClass}
             />
-            {fieldErrors.endDate && <p className="mt-1 text-sm text-red-700">{fieldErrors.endDate}</p>}
+            <FieldError>{fieldErrors.endDate}</FieldError>
           </div>
         </div>
         <div>
-          <label htmlFor={messageId} className="block font-medium">
+          <label htmlFor={messageId} className="block text-sm font-semibold text-forest">
             Message (optional)
           </label>
-          <textarea
-            id={messageId}
-            name="message"
-            rows={2}
-            className="mt-1 w-full rounded border border-forest/40 bg-white px-3 py-2"
-          />
+          <textarea id={messageId} name="message" rows={3} className={fieldClass} placeholder="What will you use it for?" />
         </div>
-        <button
-          type="submit"
-          disabled={createRequest.isPending}
-          className="rounded bg-forest px-4 py-2 font-medium text-cream disabled:opacity-60"
-        >
+        <button type="submit" disabled={createRequest.isPending} className={btn('primary', 'lg')}>
           {createRequest.isPending ? 'Sending…' : 'Send request'}
         </button>
       </form>
-    </div>
+    </section>
   );
 }

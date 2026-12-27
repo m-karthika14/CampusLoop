@@ -5,6 +5,8 @@ import { Item } from '../../models/Item.model.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { parseDateOnly, todayUTC } from '../../utils/dateRange.js';
 import { paginationMeta } from '../../utils/pagination.js';
+import { inTransaction } from '../../utils/transaction.js';
+import { notifyRequestEvent } from '../notifications/notification.service.js';
 import { hasBlockingConflict } from './availability.service.js';
 
 const DUPLICATE_KEY = 11000;
@@ -49,13 +51,14 @@ export async function createRequest(borrowerId, { itemId, startDate: startInput,
   }
 
   try {
-    const request = await BorrowRequest.create({
-      item: itemId,
-      borrower: borrowerId,
-      lender: item.owner,
-      startDate,
-      endDate,
-      message,
+    // The request and the lender's notification commit together or not at all.
+    const request = await inTransaction(async (session) => {
+      const [created] = await BorrowRequest.create(
+        [{ item: itemId, borrower: borrowerId, lender: item.owner, startDate, endDate, message }],
+        { session },
+      );
+      await notifyRequestEvent('request_received', created._id, { session });
+      return created;
     });
     return withParticipants(BorrowRequest.findById(request._id));
   } catch (error) {
@@ -103,11 +106,15 @@ export async function decideRequest(requestId, lenderId, decision) {
   if (request.status !== 'pending') throw bookingConflict('This request has already been decided');
 
   if (decision === 'rejected') {
-    const updated = await BorrowRequest.findOneAndUpdate(
-      { _id: request._id, status: 'pending' },
-      { status: 'rejected' },
-    );
-    if (!updated) throw bookingConflict('This request has already been decided');
+    await inTransaction(async (session) => {
+      const updated = await BorrowRequest.findOneAndUpdate(
+        { _id: request._id, status: 'pending' },
+        { status: 'rejected' },
+        { session },
+      );
+      if (!updated) throw bookingConflict('This request has already been decided');
+      await notifyRequestEvent('request_rejected', request._id, { session });
+    });
     return withParticipants(BorrowRequest.findById(request._id));
   }
 
@@ -147,6 +154,7 @@ export async function decideRequest(requestId, lenderId, decision) {
         { session },
       );
       if (!updated) throw bookingConflict('This request has already been decided');
+      await notifyRequestEvent('request_approved', request._id, { session });
     });
     return withParticipants(BorrowRequest.findById(request._id));
   } finally {
@@ -158,10 +166,14 @@ export async function cancelRequest(requestId, borrowerId) {
   const request = await loadOwnRequest(requestId, borrowerId, 'borrower');
   if (request.status !== 'pending') throw bookingConflict('Only a pending request can be cancelled');
 
-  const updated = await BorrowRequest.findOneAndUpdate(
-    { _id: request._id, status: 'pending' },
-    { status: 'cancelled' },
-  );
-  if (!updated) throw bookingConflict('This request has already been decided');
+  await inTransaction(async (session) => {
+    const updated = await BorrowRequest.findOneAndUpdate(
+      { _id: request._id, status: 'pending' },
+      { status: 'cancelled' },
+      { session },
+    );
+    if (!updated) throw bookingConflict('This request has already been decided');
+    await notifyRequestEvent('request_cancelled', request._id, { session });
+  });
   return withParticipants(BorrowRequest.findById(request._id));
 }

@@ -12,6 +12,52 @@ export function FieldError({ id, children }) {
   );
 }
 
+export function SelectField({ label, error, children, ...selectProps }) {
+  const id = useId();
+  const errorId = `${id}-error`;
+
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-semibold text-forest">
+        {label}
+      </label>
+      <select
+        id={id}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
+        className={fieldClass}
+        {...selectProps}
+      >
+        {children}
+      </select>
+      <FieldError id={errorId}>{error}</FieldError>
+    </div>
+  );
+}
+
+export function TextAreaField({ label, error, hint, rows = 4, ...textareaProps }) {
+  const id = useId();
+  const errorId = `${id}-error`;
+
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-semibold text-forest">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        rows={rows}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
+        className={fieldClass}
+        {...textareaProps}
+      />
+      {hint && !error && <p className="mt-1.5 text-sm text-ink-soft">{hint}</p>}
+      <FieldError id={errorId}>{error}</FieldError>
+    </div>
+  );
+}
+
 export function FormField({ label, error, hint, ...inputProps }) {
   const id = useId();
   const errorId = `${id}-error`;
