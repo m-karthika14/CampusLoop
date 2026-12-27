@@ -66,7 +66,7 @@ function CardBody({ student, isYou }) {
         {student.bio ? (
           <p className="mt-3 line-clamp-2 text-[0.95rem] text-ink/85">{student.bio}</p>
         ) : (
-          <p className="mt-3 text-[0.95rem] italic text-ink-soft/70">No bio yet.</p>
+          <p className="mt-3 text-[0.95rem] italic text-ink-soft">No bio yet.</p>
         )}
       </div>
     </>

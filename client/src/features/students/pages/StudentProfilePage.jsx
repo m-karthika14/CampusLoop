@@ -66,7 +66,7 @@ function Stat({ label, children, delay }) {
       className="rounded-2xl bg-white/10 px-5 py-4 backdrop-blur-sm"
     >
       <p className="font-display text-3xl font-semibold text-cream">{children}</p>
-      <p className="mt-0.5 text-xs font-bold uppercase tracking-[0.14em] text-cream/65">{label}</p>
+      <p className="mt-0.5 text-xs font-bold uppercase tracking-[0.14em] text-cream/90">{label}</p>
     </motion.div>
   );
 }

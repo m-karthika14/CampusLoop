@@ -30,7 +30,7 @@ export function ReviewCard({ review, index = 0 }) {
       {review.comment ? (
         <p className="mt-3 whitespace-pre-wrap text-ink/90">{review.comment}</p>
       ) : (
-        <p className="mt-3 italic text-ink-soft/70">No comment.</p>
+        <p className="mt-3 italic text-ink-soft">No comment.</p>
       )}
       {review.item && <p className="mt-3 text-sm text-ink-soft">About the loan of {review.item.title}</p>}
     </motion.li>

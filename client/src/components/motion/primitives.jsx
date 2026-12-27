@@ -48,7 +48,8 @@ export function CountUp({ value, duration = 1.1, className = '', immediate = fal
 /** A heading whose words rise out of a mask one after another. */
 export function WordReveal({ text, className = '', delay = 0 }) {
   return (
-    <span className={className} aria-label={text}>
+    <span className={className}>
+      <span className="sr-only">{text}</span>
       {text.split(' ').map((word, index) => (
         <span key={`${word}-${index}`} aria-hidden="true" className="inline-block overflow-hidden pb-[0.12em] align-bottom">
           <motion.span

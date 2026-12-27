@@ -54,13 +54,13 @@ export function RequestStepper({ status }) {
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.1 + index * 0.08, type: 'spring', stiffness: 320, damping: 18 }}
               className={`relative grid h-10 w-10 place-items-center rounded-full border-4 border-cream text-sm font-bold ${
-                finished ? 'bg-forest text-cream' : current ? 'bg-amber-accent text-forest-deep' : 'bg-sage text-forest/50'
+                finished ? 'bg-forest text-cream' : current ? 'bg-amber-accent text-forest-deep' : 'bg-sage text-forest/75'
               }`}
             >
               {finished ? <CheckIcon size={18} /> : index + 1}
               {current && <span aria-hidden="true" className="absolute inset-0 animate-pulse-soft rounded-full ring-4 ring-amber-accent/40" />}
             </motion.span>
-            <span className={`text-xs font-bold sm:text-sm ${finished || current ? 'text-forest' : 'text-ink-soft/70'}`}>{label}</span>
+            <span className={`text-xs font-bold sm:text-sm ${finished || current ? 'text-forest' : 'text-ink-soft'}`}>{label}</span>
             <span className="sr-only">{finished ? 'done' : current ? 'in progress' : 'not yet'}</span>
           </li>
         );

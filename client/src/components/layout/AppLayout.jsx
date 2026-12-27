@@ -59,13 +59,13 @@ export function AppLayout() {
             CampusLoop
           </Link>
 
-          <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Main" className="hidden items-center gap-1 xl:flex">
             {NAV_ITEMS.map((item) => (
               <NavItem key={item.to} item={item} active={isActive(item)} />
             ))}
           </nav>
 
-          <div className="hidden items-center gap-3 md:flex">
+          <div className="hidden items-center gap-3 xl:flex">
             <Link
               to="/items/new"
               className="rounded-full bg-amber-accent px-4 py-2 text-sm font-bold text-forest-deep transition hover:-translate-y-0.5 hover:bg-[#f2a96a] active:translate-y-0"
@@ -75,10 +75,10 @@ export function AppLayout() {
             <NotificationBell active={pathname.startsWith('/notifications')} />
             <Link
               to="/profile"
-              aria-label="Your profile"
               title="Your profile"
               className="rounded-full ring-2 ring-transparent transition hover:ring-amber-accent"
             >
+              <span className="sr-only">Your profile</span>
               <Avatar name={user?.name} seed={user?.id} src={user?.avatarUrl} size={38} />
             </Link>
             <button
@@ -93,7 +93,7 @@ export function AppLayout() {
 
           <button
             type="button"
-            className="grid h-10 w-10 place-items-center rounded-full bg-white/10 md:hidden"
+            className="grid h-10 w-10 place-items-center rounded-full bg-white/10 xl:hidden"
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -115,7 +115,7 @@ export function AppLayout() {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.3, ease: EASE_OUT }}
-              className="overflow-hidden md:hidden"
+              className="overflow-hidden xl:hidden"
             >
               <nav aria-label="Mobile" className="flex flex-col gap-1 px-4 pb-5 pt-1 sm:px-6">
                 {[...NAV_ITEMS, { to: '/items/new', label: 'Add an item', prefix: '/items/new' }, { to: '/notifications', label: 'Notifications', prefix: '/notifications' }, { to: '/profile', label: 'Your profile', prefix: '/profile' }].map((item) => (

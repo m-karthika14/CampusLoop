@@ -1,11 +1,11 @@
 import { useState } from 'react';
 
-/** Avatar colours: each pairs a background with a foreground that keeps text readable. */
+/** Avatar colours: each pairs a background with a foreground at 4.5:1 contrast or better. */
 export const TONES = [
   { bg: '#163b32', fg: '#f5f3ed' },
   { bg: '#e99a55', fg: '#0e2822' },
   { bg: '#b5502f', fg: '#fbf3ea' },
-  { bg: '#6f8f55', fg: '#f5f3ed' },
+  { bg: '#53733b', fg: '#f5f3ed' },
   { bg: '#3c6075', fg: '#f5f3ed' },
   { bg: '#d3e2d3', fg: '#163b32' },
 ];
