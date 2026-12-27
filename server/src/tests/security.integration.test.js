@@ -265,6 +265,18 @@ describe('security', () => {
       JWT_SECRET: 'a'.repeat(32),
     };
 
+    it('treats a blank optional setting as not set, so a copied .env.example still loads', () => {
+      const env = loadEnv({ ...valid, RATE_LIMIT_SCALE: '', SESSION_TTL_HOURS: '', TRUST_PROXY_HOPS: '', PORT: '', LOG_LEVEL: '' });
+      expect(env).toMatchObject({ RATE_LIMIT_SCALE: 1, SESSION_TTL_HOURS: 24, TRUST_PROXY_HOPS: 0, PORT: 5000, LOG_LEVEL: 'info' });
+    });
+
+    it('reports blank required settings as missing, in plain words', () => {
+      const attempt = () => loadEnv({ ...valid, MONGODB_URI: '', JWT_SECRET: '' });
+      expect(attempt).toThrow(/MONGODB_URI: is required: paste your MongoDB connection string/);
+      expect(attempt).toThrow(/JWT_SECRET: is required: set it to 32 or more random characters/);
+      expect(attempt).not.toThrow(/RATE_LIMIT_SCALE/);
+    });
+
     it('accepts a complete configuration', () => {
       expect(loadEnv(valid)).toMatchObject({ PORT: 5000, SESSION_TTL_HOURS: 24, TRUST_PROXY_HOPS: 0 });
     });
