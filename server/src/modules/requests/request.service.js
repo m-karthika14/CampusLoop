@@ -1,0 +1,167 @@
+import mongoose from 'mongoose';
+
+import { BorrowRequest } from '../../models/BorrowRequest.model.js';
+import { Item } from '../../models/Item.model.js';
+import { ApiError } from '../../utils/ApiError.js';
+import { parseDateOnly, todayUTC } from '../../utils/dateRange.js';
+import { paginationMeta } from '../../utils/pagination.js';
+import { hasBlockingConflict } from './availability.service.js';
+
+const DUPLICATE_KEY = 11000;
+const POPULATE_PATHS = [
+  { path: 'item', select: 'title imageUrl' },
+  { path: 'borrower', select: 'name' },
+  { path: 'lender', select: 'name' },
+];
+
+const withParticipants = (query) => query.populate(POPULATE_PATHS);
+
+function notFound() {
+  return new ApiError(404, 'Request not found', { code: 'NOT_FOUND' });
+}
+
+function bookingConflict(message) {
+  return new ApiError(409, message, { code: 'BOOKING_CONFLICT' });
+}
+
+export async function createRequest(borrowerId, { itemId, startDate: startInput, endDate: endInput, message }) {
+  if (!mongoose.isValidObjectId(itemId)) throw new ApiError(404, 'Item not found', { code: 'NOT_FOUND' });
+
+  const item = await Item.findOne({ _id: itemId, deletedAt: null });
+  if (!item) throw new ApiError(404, 'Item not found', { code: 'NOT_FOUND' });
+  if (String(item.owner) === String(borrowerId)) {
+    throw new ApiError(403, 'You cannot request to borrow your own item', { code: 'FORBIDDEN' });
+  }
+  // Inactive is "unlisted", not public (matches item.service.js's getItemById): a
+  // non-owner gets the same 404 as a deleted item, not a 409 that would let them tell
+  // the two apart for an id they merely saw before the owner deactivated it.
+  if (item.status !== 'active') throw new ApiError(404, 'Item not found', { code: 'NOT_FOUND' });
+
+  const startDate = parseDateOnly(startInput);
+  const endDate = parseDateOnly(endInput);
+  if (startDate >= endDate) throw new ApiError(400, 'The end date must be after the start date', { code: 'VALIDATION_ERROR' });
+  if (startDate < todayUTC()) throw new ApiError(400, 'The start date cannot be in the past', { code: 'VALIDATION_ERROR' });
+
+  // An early, non-authoritative check for a quick response; decideRequest re-checks this
+  // transactionally, which is what actually prevents a race between two approvals.
+  if (await hasBlockingConflict({ item: itemId, startDate, endDate })) {
+    throw bookingConflict('This item is already booked for some of the selected dates');
+  }
+
+  try {
+    const request = await BorrowRequest.create({
+      item: itemId,
+      borrower: borrowerId,
+      lender: item.owner,
+      startDate,
+      endDate,
+      message,
+    });
+    return withParticipants(BorrowRequest.findById(request._id));
+  } catch (error) {
+    if (error.code === DUPLICATE_KEY) {
+      throw bookingConflict('You already have a pending request for this item and these dates');
+    }
+    throw error;
+  }
+}
+
+async function listForParticipant(field, userId, { page, limit }) {
+  const filter = { [field]: userId };
+  const [requests, total] = await Promise.all([
+    withParticipants(BorrowRequest.find(filter))
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit),
+    BorrowRequest.countDocuments(filter),
+  ]);
+  return { requests, meta: paginationMeta({ page, limit, total }) };
+}
+
+export const listSentRequests = (borrowerId, pagination) => listForParticipant('borrower', borrowerId, pagination);
+export const listReceivedRequests = (lenderId, pagination) => listForParticipant('lender', lenderId, pagination);
+
+export async function getRequestById(requestId, userId) {
+  if (!mongoose.isValidObjectId(requestId)) throw notFound();
+
+  const request = await withParticipants(BorrowRequest.findById(requestId));
+  const isParticipant = request && [request.borrower._id, request.lender._id].some((id) => String(id) === String(userId));
+  if (!isParticipant) throw notFound();
+  return request;
+}
+
+async function loadOwnRequest(requestId, userId, participantField) {
+  if (!mongoose.isValidObjectId(requestId)) throw notFound();
+
+  const request = await BorrowRequest.findById(requestId);
+  if (!request || String(request[participantField]) !== String(userId)) throw notFound();
+  return request;
+}
+
+export async function decideRequest(requestId, lenderId, decision) {
+  const request = await loadOwnRequest(requestId, lenderId, 'lender');
+  if (request.status !== 'pending') throw bookingConflict('This request has already been decided');
+
+  if (decision === 'rejected') {
+    const updated = await BorrowRequest.findOneAndUpdate(
+      { _id: request._id, status: 'pending' },
+      { status: 'rejected' },
+    );
+    if (!updated) throw bookingConflict('This request has already been decided');
+    return withParticipants(BorrowRequest.findById(request._id));
+  }
+
+  // Approval: two concurrent approvals for overlapping requests on the same item must not
+  // both succeed. Bumping bookingLockTick inside the transaction forces a write-write
+  // conflict between them; MongoDB serializes the two attempts by retrying the loser, which
+  // then sees the winner's now-committed approval in the conflict check below.
+  const session = await mongoose.startSession();
+  try {
+    let updated;
+    await session.withTransaction(async () => {
+      const item = await Item.updateOne(
+        { _id: request.item },
+        { $inc: { bookingLockTick: 1 } },
+        { session },
+      );
+      if (item.matchedCount === 0) throw bookingConflict('This item no longer exists');
+
+      // The item may have been deactivated or deleted after the request was made (that
+      // is allowed while it is only pending, since nothing is booked yet); it must not be
+      // approvable once that has happened.
+      const currentItem = await Item.findOne({ _id: request.item, status: 'active', deletedAt: null }).session(session);
+      if (!currentItem) throw bookingConflict('This item is no longer available to borrow');
+
+      const conflict = await hasBlockingConflict({
+        item: request.item,
+        startDate: request.startDate,
+        endDate: request.endDate,
+        excludeRequestId: request._id,
+        session,
+      });
+      if (conflict) throw bookingConflict('Another request for overlapping dates was already approved');
+
+      updated = await BorrowRequest.findOneAndUpdate(
+        { _id: request._id, status: 'pending' },
+        { status: 'approved' },
+        { session },
+      );
+      if (!updated) throw bookingConflict('This request has already been decided');
+    });
+    return withParticipants(BorrowRequest.findById(request._id));
+  } finally {
+    await session.endSession();
+  }
+}
+
+export async function cancelRequest(requestId, borrowerId) {
+  const request = await loadOwnRequest(requestId, borrowerId, 'borrower');
+  if (request.status !== 'pending') throw bookingConflict('Only a pending request can be cancelled');
+
+  const updated = await BorrowRequest.findOneAndUpdate(
+    { _id: request._id, status: 'pending' },
+    { status: 'cancelled' },
+  );
+  if (!updated) throw bookingConflict('This request has already been decided');
+  return withParticipants(BorrowRequest.findById(request._id));
+}

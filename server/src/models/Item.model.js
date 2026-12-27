@@ -14,6 +14,10 @@ const itemSchema = new mongoose.Schema(
     lendingInstructions: { type: String, trim: true, maxlength: 300 },
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     status: { type: String, enum: ITEM_STATUSES, default: 'active' },
+    // Not business data: approval bumps this inside a transaction purely to force a
+    // write-write conflict between two concurrent approvals on the same item, which is
+    // what actually serializes them (see requests/availability.service.js).
+    bookingLockTick: { type: Number, default: 0, select: false },
     // Soft delete: keeps the document (and its id) alive for any request/review history
     // referencing it, while hiding it everywhere.
     deletedAt: { type: Date, default: null },

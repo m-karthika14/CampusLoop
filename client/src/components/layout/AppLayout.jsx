@@ -15,6 +15,7 @@ export function AppLayout() {
           <Link to="/explore">Explore</Link>
           <Link to="/items/new">Add an item</Link>
           <Link to="/my-items">My items</Link>
+          <Link to="/requests/received">Requests</Link>
           <button type="button" onClick={() => logout.mutate()} disabled={logout.isPending} className="underline">
             Log out
           </button>

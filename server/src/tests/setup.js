@@ -8,7 +8,7 @@ import { createLogger } from '../config/logger.js';
 
 export const TEST_SECRET = 'integration-test-secret-not-used-anywhere-else';
 
-export async function startTestApp() {
+export async function startTestApp(envOverrides = {}) {
   const replicaSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   const env = loadEnv({
     NODE_ENV: 'test',
@@ -16,6 +16,7 @@ export async function startTestApp() {
     MONGODB_URI: replicaSet.getUri('campusloop-test'),
     LOG_LEVEL: 'silent',
     JWT_SECRET: TEST_SECRET,
+    ...envOverrides,
   });
   await connectDatabase(env.MONGODB_URI);
   // Unique indexes must exist before duplicate-key behaviour can be tested.

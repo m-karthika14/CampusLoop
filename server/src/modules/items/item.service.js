@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
 import { Item } from '../../models/Item.model.js';
+import { itemHasBlockingBooking } from '../requests/availability.service.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { paginationMeta } from '../../utils/pagination.js';
 import { buildExploreQuery } from './item.query.js';
@@ -65,9 +66,15 @@ export async function updateItem(itemId, ownerId, data) {
   return item;
 }
 
+async function assertNoBlockingBooking(itemId, action) {
+  if (await itemHasBlockingBooking(itemId)) {
+    throw new ApiError(409, `This item has an active booking and cannot be ${action}`, { code: 'BOOKING_CONFLICT' });
+  }
+}
+
 export async function setItemStatus(itemId, ownerId, status) {
   const item = await getOwnedItem(itemId, ownerId);
-  // Phase 5 will refuse this when the item has a current or future approved booking.
+  if (status === 'inactive') await assertNoBlockingBooking(item._id, 'deactivated');
   item.status = status;
   await item.save();
   return item;
@@ -75,7 +82,7 @@ export async function setItemStatus(itemId, ownerId, status) {
 
 export async function deleteItem(itemId, ownerId) {
   const item = await getOwnedItem(itemId, ownerId);
-  // Phase 5 will refuse this when the item has a current or future approved booking.
+  await assertNoBlockingBooking(item._id, 'deleted');
   item.deletedAt = new Date();
   await item.save();
 }

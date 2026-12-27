@@ -13,17 +13,26 @@ const emailKey = (email) => (typeof email === 'string' ? email.trim().toLowerCas
 
 const failedLogins = { windowMs: 15 * 60 * 1000, skipSuccessfulRequests: true };
 
-/** A fresh set per app instance, so counters are never shared between instances. */
-export function createRateLimiters() {
+/**
+ * A fresh set per app instance, so counters are never shared between instances.
+ *
+ * env.RATE_LIMIT_SCALE (default 1, real limits) lets a test raise these rather than
+ * remove them: a single integration-test file can legitimately register far more than
+ * 30 distinct students (one per scenario, for multi-party workflows), which has nothing
+ * to do with the abuse this limiter guards against in production.
+ */
+export function createRateLimiters(env) {
+  const scale = env.RATE_LIMIT_SCALE;
+
   return {
-    register: limiter({ windowMs: 60 * 60 * 1000, limit: 30 }),
+    register: limiter({ windowMs: 60 * 60 * 1000, limit: 30 * scale }),
     login: [
       // Caps guessing across many accounts from one address.
-      limiter({ ...failedLogins, limit: 100 }),
+      limiter({ ...failedLogins, limit: 100 * scale }),
       // Keyed by address and email, so users behind one proxy address do not lock each other out.
       limiter({
         ...failedLogins,
-        limit: 10,
+        limit: 10 * scale,
         keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${emailKey(req.body?.email)}`,
       }),
     ],

@@ -9,7 +9,7 @@ import { loginSchema, registerSchema } from './auth.validation.js';
 export function createAuthRouter(env) {
   const router = Router();
   const controller = createAuthController(env);
-  const limits = createRateLimiters();
+  const limits = createRateLimiters(env);
 
   router.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');

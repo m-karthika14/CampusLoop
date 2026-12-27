@@ -13,6 +13,8 @@ import { ItemDetailsPage } from '../features/items/pages/ItemDetailsPage.jsx';
 import { MyItemsPage } from '../features/items/pages/MyItemsPage.jsx';
 import { LandingPage } from '../features/public/pages/LandingPage.jsx';
 import { NotFoundPage } from '../features/public/pages/NotFoundPage.jsx';
+import { ReceivedRequestsPage } from '../features/requests/pages/ReceivedRequestsPage.jsx';
+import { SentRequestsPage } from '../features/requests/pages/SentRequestsPage.jsx';
 
 export const router = createBrowserRouter([
   {
@@ -41,6 +43,8 @@ export const router = createBrowserRouter([
           { path: '/items/:itemId', element: <ItemDetailsPage /> },
           { path: '/items/:itemId/edit', element: <EditItemPage /> },
           { path: '/my-items', element: <MyItemsPage /> },
+          { path: '/requests/received', element: <ReceivedRequestsPage /> },
+          { path: '/requests/sent', element: <SentRequestsPage /> },
         ],
       },
     ],

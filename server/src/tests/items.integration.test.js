@@ -26,7 +26,9 @@ describe('item listings', () => {
   let testApp;
 
   beforeAll(async () => {
-    testApp = await startTestApp();
+    // Real limits are well below what this file's many scenarios register; auth's own
+    // rate-limit tests are what exercises the real, unscaled limiter.
+    testApp = await startTestApp({ RATE_LIMIT_SCALE: '1000' });
   });
 
   afterAll(async () => {

@@ -8,6 +8,10 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  // Not a production setting: lets an integration-test file register far more students
+  // than the real register/login limits allow, without weakening those limits themselves.
+  // Left at 1 (real limits) for any test that means to exercise rate limiting itself.
+  RATE_LIMIT_SCALE: z.coerce.number().int().min(1).max(10_000).default(1),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'silent']).default('info'),
 });
 

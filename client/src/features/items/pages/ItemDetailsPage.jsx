@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../../../components/shared/ConfirmDialog.jsx';
 import { ErrorState } from '../../../components/ui/ErrorState.jsx';
 import { useCurrentUser } from '../../auth/auth.hooks.js';
+import { RequestForm } from '../../requests/components/RequestForm.jsx';
 import { useDeleteItem, useSetItemStatus } from '../items.hooks.js';
 import { getItem } from '../items.api.js';
 
@@ -14,6 +15,7 @@ export function ItemDetailsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [requestSent, setRequestSent] = useState(false);
 
   const { data: item, isPending, isError, refetch } = useQuery({
     queryKey: ['items', 'detail', itemId],
@@ -73,6 +75,18 @@ export function ItemDetailsPage() {
         </div>
       )}
       {setStatus.isError && <p role="alert" className="mt-2 text-red-800">{setStatus.error.message}</p>}
+
+      {!isOwner && (requestSent ? (
+        <p role="status" className="mt-6 rounded border border-forest/20 bg-sage px-4 py-3">
+          Request sent. You can track it on your{' '}
+          <Link to="/requests/sent" className="underline">
+            sent requests
+          </Link>{' '}
+          page.
+        </p>
+      ) : (
+        <RequestForm itemId={item.id} onSent={() => setRequestSent(true)} />
+      ))}
 
       <ConfirmDialog
         open={confirmingDelete}

@@ -25,7 +25,9 @@ export default defineConfig({
       command: 'npm run start:test -w server',
       cwd: '..',
       url: `http://localhost:${API_PORT}/api/v1/health`,
-      env: { PORT: String(API_PORT), CLIENT_ORIGIN: WEB_URL },
+      // This suite registers far more students than the real register/login limits allow
+      // for; see server/src/middleware/rateLimiters.js.
+      env: { PORT: String(API_PORT), CLIENT_ORIGIN: WEB_URL, RATE_LIMIT_SCALE: '1000' },
       timeout: 300_000,
     },
     {
