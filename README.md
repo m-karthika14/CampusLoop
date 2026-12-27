@@ -2,7 +2,7 @@
 
 A campus peer-to-peer resource-sharing app: students list items they can lend and borrow items from each other.
 
-**Status:** foundation only. Sign-in, listings and borrowing are not built yet.
+**Status:** registration, login and logout work. Listings and borrowing are not built yet.
 
 ## Requirements
 
@@ -12,7 +12,7 @@ A campus peer-to-peer resource-sharing app: students list items they can lend an
 ## Setup
 
 1. `npm install`
-2. Copy `server/.env.example` to `server/.env` and set `MONGODB_URI`.
+2. Copy `server/.env.example` to `server/.env` and set `MONGODB_URI` and `JWT_SECRET` (at least 32 random characters).
 3. `npm run dev`, then open http://localhost:5173.
 
 ## Scripts

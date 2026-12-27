@@ -1,0 +1,25 @@
+# Render Blueprint for the API. Secrets are entered in the Render dashboard, never here.
+services:
+  - type: web
+    name: campusloop-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --workspace server --omit=dev
+    startCommand: npm start --workspace server
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false

@@ -7,6 +7,7 @@ Object.assign(process.env, {
   NODE_ENV: 'test',
   MONGODB_URI: replicaSet.getUri('campusloop-e2e'),
   LOG_LEVEL: 'warn',
+  JWT_SECRET: 'end-to-end-test-secret-not-used-anywhere-else',
 });
 
 await import('../src/server.js');

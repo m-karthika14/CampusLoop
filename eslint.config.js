@@ -18,6 +18,13 @@ export default [
     },
   },
   {
+    // page.evaluate callbacks run in the browser.
+    files: ['e2e/**/*.js'],
+    languageOptions: {
+      globals: { ...globals.browser },
+    },
+  },
+  {
     files: ['client/src/**/*.{js,jsx}'],
     languageOptions: {
       globals: { ...globals.browser },

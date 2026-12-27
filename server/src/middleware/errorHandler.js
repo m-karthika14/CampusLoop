@@ -12,9 +12,10 @@ export function errorHandler(logger) {
       return res.status(error.status).json({ success: false, message: error.message, errors: error.errors });
     }
 
-    const parserMessage = BODY_PARSER_MESSAGES[error.type];
-    if (parserMessage) {
-      return res.status(error.status).json({ success: false, message: parserMessage, errors: [] });
+    // Body-parser errors carry a type and a 4xx status: the client's fault, not ours.
+    if (error.type && error.status >= 400 && error.status < 500) {
+      const message = BODY_PARSER_MESSAGES[error.type] ?? 'The request could not be read';
+      return res.status(error.status).json({ success: false, message, errors: [] });
     }
 
     logger.error({ err: error, requestId: req.id }, 'Unexpected error');

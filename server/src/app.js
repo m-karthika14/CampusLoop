@@ -1,24 +1,31 @@
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 
 import { corsOptions } from './config/cors.js';
+import { csrfProtection } from './middleware/csrfProtection.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
 import { requestId } from './middleware/requestId.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 
 export function createApp({ env, logger }) {
   const app = express();
 
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
   app.use(requestId);
   app.use(pinoHttp({ logger, genReqId: (req) => req.id }));
   app.use(helmet());
   app.use(cors(corsOptions(env.CLIENT_ORIGIN)));
   app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
+  app.use(csrfProtection(env.CLIENT_ORIGIN));
 
   app.use('/api/v1/health', healthRouter);
+  app.use('/api/v1/auth', createAuthRouter(env));
 
   app.use(notFound);
   app.use(errorHandler(logger));

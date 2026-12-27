@@ -18,3 +18,6 @@ data/
 
 # Local working specification: contains personal details, not for the public repo
 /PLAN.md
+
+# Local tool state (code0 task tracking), not a source file
+/.code0/
