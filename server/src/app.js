@@ -11,6 +11,7 @@ import { notFound } from './middleware/notFound.js';
 import { requestId } from './middleware/requestId.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { createItemRoutes } from './modules/items/item.routes.js';
 
 export function createApp({ env, logger }) {
   const app = express();
@@ -24,8 +25,12 @@ export function createApp({ env, logger }) {
   app.use(cookieParser());
   app.use(csrfProtection(env.CLIENT_ORIGIN));
 
+  const { itemsRouter, myItemsRoute } = createItemRoutes(env);
+
   app.use('/api/v1/health', healthRouter);
   app.use('/api/v1/auth', createAuthRouter(env));
+  app.use('/api/v1/items', itemsRouter);
+  app.get('/api/v1/users/me/items', ...myItemsRoute);
 
   app.use(notFound);
   app.use(errorHandler(logger));

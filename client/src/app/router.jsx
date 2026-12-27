@@ -6,6 +6,11 @@ import { GuestRoute, ProtectedRoute } from '../features/auth/components/RouteGua
 import { LoginPage } from '../features/auth/pages/LoginPage.jsx';
 import { RegisterPage } from '../features/auth/pages/RegisterPage.jsx';
 import { HomePage } from '../features/home/pages/HomePage.jsx';
+import { CreateItemPage } from '../features/items/pages/CreateItemPage.jsx';
+import { EditItemPage } from '../features/items/pages/EditItemPage.jsx';
+import { ExploreItemsPage } from '../features/items/pages/ExploreItemsPage.jsx';
+import { ItemDetailsPage } from '../features/items/pages/ItemDetailsPage.jsx';
+import { MyItemsPage } from '../features/items/pages/MyItemsPage.jsx';
 import { LandingPage } from '../features/public/pages/LandingPage.jsx';
 import { NotFoundPage } from '../features/public/pages/NotFoundPage.jsx';
 
@@ -26,6 +31,18 @@ export const router = createBrowserRouter([
   },
   {
     element: <ProtectedRoute />,
-    children: [{ element: <AppLayout />, children: [{ path: '/home', element: <HomePage /> }] }],
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          { path: '/home', element: <HomePage /> },
+          { path: '/explore', element: <ExploreItemsPage /> },
+          { path: '/items/new', element: <CreateItemPage /> },
+          { path: '/items/:itemId', element: <ItemDetailsPage /> },
+          { path: '/items/:itemId/edit', element: <EditItemPage /> },
+          { path: '/my-items', element: <MyItemsPage /> },
+        ],
+      },
+    ],
   },
 ]);

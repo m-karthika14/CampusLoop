@@ -9,6 +9,10 @@ export default defineConfig({
   testDir: './tests',
   outputDir: '../test-results',
   retries: process.env.CI ? 1 : 0,
+  // All tests share one database with no per-test reset, so running them in parallel
+  // lets one test's items pollute another's search/pagination results. Serial is slower
+  // but deterministic; this suite is small enough that it stays fast.
+  workers: 1,
   reporter: [['list'], ['html', { outputFolder: '../playwright-report', open: 'never' }]],
   use: {
     baseURL: WEB_URL,
