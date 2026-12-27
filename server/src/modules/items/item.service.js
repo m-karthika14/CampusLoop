@@ -1,8 +1,9 @@
 import mongoose from 'mongoose';
 
 import { Item } from '../../models/Item.model.js';
-import { itemHasBlockingBooking } from '../requests/availability.service.js';
+import { findBlockedItemIds, itemHasBlockingBooking } from '../requests/availability.service.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { parseDateOnly, todayUTC } from '../../utils/dateRange.js';
 import { paginationMeta } from '../../utils/pagination.js';
 import { buildExploreQuery } from './item.query.js';
 
@@ -26,9 +27,25 @@ export async function createItem(ownerId, data) {
   return item.populate('owner', OWNER_PUBLIC_FIELDS);
 }
 
+function invalidDates(field, message) {
+  return new ApiError(400, message, { code: 'VALIDATION_ERROR', errors: [{ field, message }] });
+}
+
+/** Items that cannot be borrowed for the searched dates, or none when no dates were given. */
+async function unavailableFor({ startDate: startInput, endDate: endInput }) {
+  if (!startInput) return [];
+
+  const startDate = parseDateOnly(startInput);
+  const endDate = parseDateOnly(endInput);
+  if (startDate >= endDate) throw invalidDates('endDate', 'The end date must be after the start date');
+  if (startDate < todayUTC()) throw invalidDates('startDate', 'The start date cannot be in the past');
+  return findBlockedItemIds({ startDate, endDate });
+}
+
 export async function listExploreItems(query) {
-  const { page, limit, ...filters } = query;
-  const { filter, sort, projection } = buildExploreQuery(filters);
+  const { page, limit, startDate, endDate, ...filters } = query;
+  const excludeIds = await unavailableFor({ startDate, endDate });
+  const { filter, sort, projection } = buildExploreQuery(filters, { excludeIds });
 
   const [items, total] = await Promise.all([
     Item.find(filter, projection)

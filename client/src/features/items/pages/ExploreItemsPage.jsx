@@ -21,6 +21,9 @@ const cardVariants = {
   exit: { opacity: 0, scale: 0.95, transition: { duration: 0.15 } },
 };
 
+// The server judges "in the past" by UTC date, so the pickers use the same one.
+const todayISO = () => new Date().toISOString().slice(0, 10);
+
 function Select({ id, label, value, onChange, children }) {
   return (
     <div>
@@ -40,11 +43,15 @@ export function ExploreItemsPage() {
   const [category, setCategory] = useState('');
   const [condition, setCondition] = useState('');
   const [sort, setSort] = useState('');
+  const [freeFrom, setFreeFrom] = useState('');
+  const [freeUntil, setFreeUntil] = useState('');
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(search);
 
-  const params = { search: debouncedSearch, category, condition, sort, page };
-  const { data, isPending, isError, isFetching, refetch } = useQuery({
+  // The date filter needs both dates; with only one chosen it is simply not applied yet.
+  const dates = freeFrom && freeUntil ? { startDate: freeFrom, endDate: freeUntil } : {};
+  const params = { search: debouncedSearch, category, condition, sort, page, ...dates };
+  const { data, isPending, isError, error, isFetching, refetch } = useQuery({
     queryKey: ['items', 'explore', params],
     queryFn: () => listItems(params),
     placeholderData: keepPreviousData,
@@ -109,6 +116,54 @@ export function ExploreItemsPage() {
             <option value="title">Title</option>
           </Select>
         </div>
+        <div className="mt-4 grid items-end gap-4 sm:grid-cols-3">
+          <div>
+            <label htmlFor="free-from" className="block text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">
+              Free from
+            </label>
+            <input
+              id="free-from"
+              type="date"
+              value={freeFrom}
+              min={todayISO()}
+              onChange={(event) => resetToFirstPage(setFreeFrom)(event.target.value)}
+              className={fieldClass}
+            />
+          </div>
+          <div>
+            <label htmlFor="free-until" className="block text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">
+              Free until
+            </label>
+            <input
+              id="free-until"
+              type="date"
+              value={freeUntil}
+              min={freeFrom || todayISO()}
+              onChange={(event) => resetToFirstPage(setFreeUntil)(event.target.value)}
+              className={fieldClass}
+            />
+          </div>
+          <div className="pb-1 text-sm text-ink-soft">
+            {freeFrom || freeUntil ? (
+              <>
+                {freeFrom && freeUntil ? 'Showing only items nobody has booked for these dates. ' : 'Choose both dates to filter. '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFreeFrom('');
+                    setFreeUntil('');
+                    setPage(1);
+                  }}
+                  className="font-bold text-forest underline underline-offset-4"
+                >
+                  Clear dates
+                </button>
+              </>
+            ) : (
+              'Optional: only show items free for your dates.'
+            )}
+          </div>
+        </div>
       </section>
 
       <section aria-label="Results" className={`mt-8 transition-opacity duration-300 ${isFetching && !isPending ? 'opacity-60' : 'opacity-100'}`}>
@@ -119,7 +174,14 @@ export function ExploreItemsPage() {
             ))}
           </div>
         )}
-        {isError && !data && <ErrorState message="We could not load items." onRetry={refetch} />}
+        {isError && !data && error.status === 400 && error.errors?.length > 0 && (
+          <p role="alert" className="rounded-2xl border border-clay/30 bg-clay/5 px-5 py-4 font-medium text-clay">
+            {error.errors[0].message}
+          </p>
+        )}
+        {isError && !data && !(error.status === 400 && error.errors?.length > 0) && (
+          <ErrorState message="We could not load items." onRetry={refetch} />
+        )}
         {data && data.items.length === 0 && <EmptyState>No items match your search.</EmptyState>}
         {data && data.items.length > 0 && (
           <>

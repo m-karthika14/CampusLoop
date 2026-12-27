@@ -19,6 +19,19 @@ export async function hasBlockingConflict({ item, startDate, endDate, excludeReq
   return candidates.some((candidate) => rangesOverlap(startDate, endDate, candidate.startDate, candidate.endDate));
 }
 
+/**
+ * Ids of items with a blocking booking that overlaps [startDate, endDate). This is the
+ * overlap rule of rangesOverlap() written as a database filter, so Explore can leave these
+ * items out *before* it paginates and counts, instead of filtering a page afterwards.
+ */
+export function findBlockedItemIds({ startDate, endDate }) {
+  return BorrowRequest.distinct('item', {
+    status: { $in: BLOCKING_REQUEST_STATUSES },
+    startDate: { $lt: endDate },
+    endDate: { $gt: startDate },
+  });
+}
+
 export async function itemHasBlockingBooking(itemId) {
   return hasBlockingConflict({ item: itemId, startDate: new Date(0), endDate: new Date('9999-12-31') });
 }
