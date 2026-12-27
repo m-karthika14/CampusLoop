@@ -11,10 +11,13 @@ import { EditItemPage } from '../features/items/pages/EditItemPage.jsx';
 import { ExploreItemsPage } from '../features/items/pages/ExploreItemsPage.jsx';
 import { ItemDetailsPage } from '../features/items/pages/ItemDetailsPage.jsx';
 import { MyItemsPage } from '../features/items/pages/MyItemsPage.jsx';
+import { MyProfilePage } from '../features/profile/pages/MyProfilePage.jsx';
 import { LandingPage } from '../features/public/pages/LandingPage.jsx';
 import { NotFoundPage } from '../features/public/pages/NotFoundPage.jsx';
 import { ReceivedRequestsPage } from '../features/requests/pages/ReceivedRequestsPage.jsx';
 import { SentRequestsPage } from '../features/requests/pages/SentRequestsPage.jsx';
+import { StudentProfilePage } from '../features/students/pages/StudentProfilePage.jsx';
+import { StudentsPage } from '../features/students/pages/StudentsPage.jsx';
 
 export const router = createBrowserRouter([
   {
@@ -39,6 +42,9 @@ export const router = createBrowserRouter([
         children: [
           { path: '/home', element: <HomePage /> },
           { path: '/explore', element: <ExploreItemsPage /> },
+          { path: '/students', element: <StudentsPage />, handle: { wide: true } },
+          { path: '/students/:studentId', element: <StudentProfilePage />, handle: { wide: true } },
+          { path: '/profile', element: <MyProfilePage />, handle: { wide: true } },
           { path: '/items/new', element: <CreateItemPage /> },
           { path: '/items/:itemId', element: <ItemDetailsPage /> },
           { path: '/items/:itemId/edit', element: <EditItemPage /> },

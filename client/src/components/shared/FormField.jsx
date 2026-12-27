@@ -1,26 +1,35 @@
 import { useId } from 'react';
 
-export function FormField({ label, error, ...inputProps }) {
+export const fieldClass =
+  'mt-1.5 w-full rounded-xl border border-forest/25 bg-white px-3.5 py-2.5 text-ink shadow-[inset_0_1px_0_rgb(22_59_50_/_0.03)] transition placeholder:text-ink-soft/60 hover:border-forest/50 focus:border-forest focus:outline-none focus:ring-4 focus:ring-amber-accent/30 aria-[invalid=true]:border-clay aria-[invalid=true]:ring-clay/20';
+
+export function FieldError({ id, children }) {
+  if (!children) return null;
+  return (
+    <p id={id} className="mt-1.5 text-sm font-medium text-clay">
+      {children}
+    </p>
+  );
+}
+
+export function FormField({ label, error, hint, ...inputProps }) {
   const id = useId();
   const errorId = `${id}-error`;
 
   return (
     <div>
-      <label htmlFor={id} className="block font-medium">
+      <label htmlFor={id} className="block text-sm font-semibold text-forest">
         {label}
       </label>
       <input
         id={id}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
-        className="mt-1 w-full rounded border border-forest/40 bg-white px-3 py-2"
+        className={fieldClass}
         {...inputProps}
       />
-      {error && (
-        <p id={errorId} className="mt-1 text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      {hint && !error && <p className="mt-1.5 text-sm text-ink-soft">{hint}</p>}
+      <FieldError id={errorId}>{error}</FieldError>
     </div>
   );
 }

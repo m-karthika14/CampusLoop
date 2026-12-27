@@ -13,6 +13,7 @@ import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { createItemRoutes } from './modules/items/item.routes.js';
 import { createRequestRoutes } from './modules/requests/request.routes.js';
+import { createUserRoutes } from './modules/users/user.routes.js';
 
 export function createApp({ env, logger }) {
   const app = express();
@@ -27,11 +28,14 @@ export function createApp({ env, logger }) {
   app.use(csrfProtection(env.CLIENT_ORIGIN));
 
   const { itemsRouter, myItemsRoute } = createItemRoutes(env);
+  const { usersRouter, studentsRouter } = createUserRoutes(env);
 
   app.use('/api/v1/health', healthRouter);
   app.use('/api/v1/auth', createAuthRouter(env));
   app.use('/api/v1/items', itemsRouter);
   app.get('/api/v1/users/me/items', ...myItemsRoute);
+  app.use('/api/v1/users', usersRouter);
+  app.use('/api/v1/students', studentsRouter);
   app.use('/api/v1/requests', createRequestRoutes(env));
 
   app.use(notFound);

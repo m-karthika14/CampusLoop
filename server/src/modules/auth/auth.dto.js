@@ -7,5 +7,8 @@ export function toCurrentUser(user) {
     college: user.college,
     department: user.department ?? null,
     studyYear: user.studyYear ?? null,
+    bio: user.bio ?? null,
+    avatarUrl: user.avatarUrl ?? null,
+    memberSince: user.createdAt,
   };
 }

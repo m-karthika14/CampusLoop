@@ -1,7 +1,47 @@
 @theme {
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand palette from the plan, plus the warm and cool accents used for avatars and highlights. */
   --color-forest: #163b32;
+  --color-forest-deep: #0e2822;
   --color-sage: #e8f0e8;
+  --color-sage-deep: #d3e2d3;
   --color-cream: #f5f3ed;
+  --color-cream-deep: #ebe7dc;
   --color-amber-accent: #e99a55;
+  --color-clay: #b5502f;
+  --color-moss: #6f8f55;
+  --color-lake: #3c6075;
   --color-ink: #1f2421;
+  --color-ink-soft: #4a534e;
+
+  --shadow-card: 0 1px 0 rgb(22 59 50 / 0.05), 0 10px 28px -14px rgb(22 59 50 / 0.28);
+  --shadow-lift: 0 1px 0 rgb(22 59 50 / 0.05), 0 22px 40px -16px rgb(22 59 50 / 0.38);
+
+  --animate-drift: drift 22s ease-in-out infinite;
+  --animate-drift-slow: drift 34s ease-in-out infinite reverse;
+  --animate-orbit: orbit 14s linear infinite;
+  --animate-spin-slow: orbit 60s linear infinite;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes drift {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(14px, -18px, 0) rotate(8deg);
+    }
+  }
+  @keyframes orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
 }
