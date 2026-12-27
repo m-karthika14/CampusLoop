@@ -14,12 +14,15 @@ export const userController = {
   },
 
   async directory(req, res) {
-    const { students, departments, meta } = await listStudents(req.validatedQuery);
-    res.json({ success: true, data: { students: students.map(toPublicStudent), departments, ...meta } });
+    const { students, ratings, departments, meta } = await listStudents(req.validatedQuery);
+    res.json({
+      success: true,
+      data: { students: students.map((student) => toPublicStudent(student, ratings.get(String(student._id)))), departments, ...meta },
+    });
   },
 
   async studentProfile(req, res) {
-    const { student, items } = await getStudentProfile(req.params.studentId);
-    res.json({ success: true, data: { student: toPublicStudent(student), items: items.map(toItemSummary) } });
+    const { student, items, rating, stats } = await getStudentProfile(req.params.studentId);
+    res.json({ success: true, data: { student: toPublicStudent(student, rating), items: items.map(toItemSummary), stats } });
   },
 };

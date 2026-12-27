@@ -15,6 +15,7 @@ import { healthRouter } from './modules/health/health.routes.js';
 import { createItemRoutes } from './modules/items/item.routes.js';
 import { createMatchingRoutes } from './modules/matching/matching.routes.js';
 import { createNotificationRoutes } from './modules/notifications/notification.routes.js';
+import { createReviewRoutes } from './modules/reviews/review.routes.js';
 import { createRequestRoutes } from './modules/requests/request.routes.js';
 import { createUserRoutes } from './modules/users/user.routes.js';
 
@@ -41,6 +42,7 @@ export function createApp({ env, logger }) {
   app.use('/api/v1/students', studentsRouter);
   app.use('/api/v1/requests', createRequestRoutes(env));
   app.use('/api/v1/matching', createMatchingRoutes(env));
+  app.use('/api/v1/reviews', createReviewRoutes(env));
   app.use('/api/v1/notifications', createNotificationRoutes(env));
   app.use('/api/v1/dashboard', createDashboardRoutes(env));
 

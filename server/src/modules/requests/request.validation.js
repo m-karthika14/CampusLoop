@@ -17,7 +17,7 @@ export const createRequestSchema = z.strictObject({
 });
 
 // Only these two are ever a lender's decision; every other status change goes through its
-// own endpoint (cancel) or isn't reachable yet (handover/return, Phase 7).
+// own endpoint (cancel, handover, return) and never through a client-supplied status.
 export const decisionSchema = z.strictObject({
   decision: z.enum(['approved', 'rejected'], { message: 'Decision must be approved or rejected' }),
 });

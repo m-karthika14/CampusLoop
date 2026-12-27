@@ -8,9 +8,14 @@ import { CheckIcon } from '../../../components/ui/icons.jsx';
 import { formatDate } from '../../../utils/formatDate.js';
 import { timeAgo } from '../../../utils/formatTime.js';
 
-/** Requests waiting on this student, oldest first, or a calm all-clear. */
-export function AttentionList({ requests, total }) {
-  if (requests.length === 0) {
+const ACTION_LABEL = {
+  confirm_handover: 'confirm the handover of',
+  confirm_return: 'confirm the return of',
+};
+
+/** Requests waiting on this student (decisions first, then confirmations owed), or a calm all-clear. */
+export function AttentionList({ requests, total, actions = [] }) {
+  if (requests.length === 0 && actions.length === 0) {
     return (
       <div className="flex items-center gap-4 rounded-3xl border border-forest/10 bg-white p-6 shadow-card">
         <motion.span
@@ -32,12 +37,37 @@ export function AttentionList({ requests, total }) {
   return (
     <div className="space-y-3">
       <ul className="space-y-3">
+        {actions.map((request, index) => {
+          const other = request.viewerRole === 'lender' ? request.borrower : request.lender;
+          return (
+            <motion.li
+              key={`action-${request.id}`}
+              initial={{ opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, delay: 0.1 + index * 0.08, ease: EASE_OUT }}
+              className="flex flex-wrap items-center gap-4 rounded-3xl border border-moss/50 bg-white p-4 shadow-card sm:p-5"
+            >
+              <Avatar name={other.name} seed={other.id} size={48} />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-forest">
+                  <span className="font-normal text-ink-soft">Time to</span> {ACTION_LABEL[request.nextAction]} {request.item.title}
+                </p>
+                <p className="text-sm text-ink-soft">
+                  {request.viewerRole === 'lender' ? 'With' : 'From'} {other.name} · {formatDate(request.startDate)} – {formatDate(request.endDate)}
+                </p>
+              </div>
+              <Link to={`/requests/${request.id}`} className={btn('primary', 'sm')}>
+                Open
+              </Link>
+            </motion.li>
+          );
+        })}
         {requests.map((request, index) => (
           <motion.li
             key={request.id}
             initial={{ opacity: 0, x: -16 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 + index * 0.08, ease: EASE_OUT }}
+            transition={{ duration: 0.5, delay: 0.1 + (index + actions.length) * 0.08, ease: EASE_OUT }}
             className="flex flex-wrap items-center gap-4 rounded-3xl border border-amber-accent/50 bg-white p-4 shadow-card sm:p-5"
           >
             <Avatar name={request.borrower.name} seed={request.borrower.id} size={48} />

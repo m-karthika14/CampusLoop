@@ -1,10 +1,12 @@
+import { MIN_REVIEWS_FOR_REPUTATION } from '../../constants/review.constants.js';
 import { Item } from '../../models/Item.model.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { parseDateOnly, todayUTC } from '../../utils/dateRange.js';
 import { findBookingStatuses } from '../requests/availability.service.js';
+import { getRatingSummaries } from '../reviews/review.service.js';
 import { RESULT_LIMITS } from './matching.config.js';
 import { toMatch } from './matching.dto.js';
-import { buildQueryProfile, compareResults, scoreCandidate } from './matching.scorer.js';
+import { buildQueryProfile, compareResults, reputationPoints, scoreCandidate } from './matching.scorer.js';
 import { getGroup } from './matching.synonyms.js';
 
 const OWNER_PUBLIC_FIELDS = 'name';
@@ -61,9 +63,17 @@ export async function searchMatches({ requester, query, startDate: startInput, e
     endDate,
   });
 
-  const scored = candidates
-    .filter((item) => !blocked.has(String(item._id)))
-    .map((item) => ({ item, ...scoreCandidate({ profile, item, contested: contested.has(String(item._id)), now }) }));
+  const available = candidates.filter((item) => !blocked.has(String(item._id)));
+
+  // A lender's rating counts only once enough real reviews back it; before that the signal is
+  // left out entirely, so a new lender is never marked down for having no history.
+  const ratings = await getRatingSummaries([...new Set(available.map((item) => String(item.owner._id)))]);
+
+  const scored = available.map((item) => {
+    const lenderRating = ratings.get(String(item.owner._id)) ?? null;
+    const reputation = lenderRating && lenderRating.count >= MIN_REVIEWS_FOR_REPUTATION ? reputationPoints(lenderRating.average) : null;
+    return { item, ...scoreCandidate({ profile, item, contested: contested.has(String(item._id)), now, reputation, lenderRating }) };
+  });
 
   const exact = scored.filter((result) => result.isExact).sort(compareResults);
   // A category and nothing else is a weak reason: only offered when nothing matched better.

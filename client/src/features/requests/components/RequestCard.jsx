@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { EASE_OUT } from '../../../components/motion/primitives.jsx';
 import { Avatar, toneFor } from '../../../components/ui/Avatar.jsx';
 import { ArrowRightIcon } from '../../../components/ui/icons.jsx';
+import { btn } from '../../../components/ui/buttonStyles.js';
 import { formatDate } from '../../../utils/formatDate.js';
 import { timeAgo } from '../../../utils/formatTime.js';
 import { RequestStatusBadge } from './RequestStatusBadge.jsx';
@@ -18,6 +19,12 @@ function Thumbnail({ item }) {
     </div>
   );
 }
+
+const YOUR_TURN = {
+  confirm_handover: 'Your turn: confirm the handover',
+  initiate_return: 'Given it back? Mark it returned',
+  confirm_return: 'Your turn: confirm the return',
+};
 
 export function RequestCard({ request, counterpartLabel, counterpart, index = 0, children }) {
   return (
@@ -61,7 +68,17 @@ export function RequestCard({ request, counterpartLabel, counterpart, index = 0,
         </p>
 
         {request.message && <p className="mt-3 border-l-2 border-amber-accent pl-3 italic text-ink/85">“{request.message}”</p>}
-        {children && <div className="mt-4 flex flex-wrap items-center gap-2">{children}</div>}
+        {YOUR_TURN[request.nextAction] && (
+          <p className="mt-4 inline-block rounded-full bg-amber-accent/25 px-3 py-1 text-sm font-bold text-forest-deep">
+            {YOUR_TURN[request.nextAction]}
+          </p>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {children}
+          <Link to={`/requests/${request.id}`} className={btn('secondary', 'sm')}>
+            View details
+          </Link>
+        </div>
       </div>
     </motion.li>
   );

@@ -13,6 +13,16 @@ const borrowRequestSchema = new mongoose.Schema(
     endDate: { type: Date, required: true },
     message: { type: String, trim: true, maxlength: REQUEST_MESSAGE_MAX_LENGTH },
     status: { type: String, enum: REQUEST_STATUSES, default: 'pending' },
+    // When each participant confirmed each physical step. Null until they have. Kept per
+    // person (not as a single flag) so a repeated tap can be recognised and ignored.
+    handoverConfirmedAt: {
+      borrower: { type: Date, default: null },
+      lender: { type: Date, default: null },
+    },
+    returnConfirmedAt: {
+      borrower: { type: Date, default: null },
+      lender: { type: Date, default: null },
+    },
   },
   { timestamps: true },
 );

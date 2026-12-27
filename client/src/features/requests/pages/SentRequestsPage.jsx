@@ -6,25 +6,9 @@ import { btn } from '../../../components/ui/buttonStyles.js';
 import { Em, PageHeader } from '../../../components/ui/PageHeader.jsx';
 import { Skeleton } from '../../../components/ui/Skeleton.jsx';
 import { RequestCard } from '../components/RequestCard.jsx';
+import { CancelButton } from '../components/RequestActions.jsx';
 import { RequestsSubNav } from '../components/RequestsSubNav.jsx';
-import { useCancelRequest, useSentRequests } from '../requests.hooks.js';
-
-function CancelButton({ requestId }) {
-  const cancel = useCancelRequest(requestId);
-
-  return (
-    <>
-      <button type="button" onClick={() => cancel.mutate()} disabled={cancel.isPending} className={btn('secondary', 'sm')}>
-        Cancel request
-      </button>
-      {cancel.isError && (
-        <p role="alert" className="w-full text-sm font-medium text-clay">
-          {cancel.error.message}
-        </p>
-      )}
-    </>
-  );
-}
+import { useSentRequests } from '../requests.hooks.js';
 
 export function SentRequestsPage() {
   const { data: requests, isPending, isError, refetch } = useSentRequests();

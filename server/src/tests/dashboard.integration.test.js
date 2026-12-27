@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { BorrowRequest } from '../models/BorrowRequest.model.js';
 import { Item } from '../models/Item.model.js';
+import { approvedRequest, confirmReturn, handover, newListing, newStudent, startReturn } from './helpers.js';
 import { startTestApp } from './setup.js';
 
 const HEADERS = { 'X-Requested-With': 'campusloop' };
@@ -163,6 +164,40 @@ describe('dashboard summary', () => {
     for (const who of [lender, borrower]) {
       expect((await summary(who)).requests).toMatchObject({ completed: 1, pendingActions: 1 });
     }
+  });
+
+  it('lists only the confirmations this student still owes, from their own side', async () => {
+    const lender = await newStudent(testApp);
+    const borrower = await newStudent(testApp);
+    const item = await newListing(lender, 'Owed Item');
+    const id = await approvedRequest(lender, borrower, item.id);
+    const owed = async (who) => {
+      const data = await summary(who);
+      return [data.requests.pendingActions, data.actions.map((entry) => entry.nextAction)];
+    };
+
+    // Approved: both people still have to confirm the handover.
+    expect(await owed(lender)).toEqual([1, ['confirm_handover']]);
+    expect(await owed(borrower)).toEqual([1, ['confirm_handover']]);
+
+    // Once the lender has, only the borrower is still owing it.
+    await handover(lender, id);
+    expect(await owed(lender)).toEqual([0, []]);
+    expect(await owed(borrower)).toEqual([1, ['confirm_handover']]);
+
+    // Out on loan: nobody owes anything until the item comes back.
+    await handover(borrower, id);
+    expect(await owed(lender)).toEqual([0, []]);
+    expect(await owed(borrower)).toEqual([0, []]);
+
+    // The borrower says it is back: now the lender owes the confirmation.
+    await startReturn(borrower, id);
+    expect(await owed(lender)).toEqual([1, ['confirm_return']]);
+    expect(await owed(borrower)).toEqual([0, []]);
+
+    await confirmReturn(lender, id);
+    expect(await owed(lender)).toEqual([0, []]);
+    expect((await summary(lender)).requests.completed).toBe(1);
   });
 
   it('counts unread notifications and shows the latest few', async () => {

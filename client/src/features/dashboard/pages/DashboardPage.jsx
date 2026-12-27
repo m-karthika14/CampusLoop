@@ -21,6 +21,9 @@ function headline({ requests, unreadNotifications }) {
   if (requests.incomingPending > 0) {
     return `${plural(requests.incomingPending, 'request is', 'requests are')} waiting for your answer.`;
   }
+  if (requests.pendingActions > 0) {
+    return `${plural(requests.pendingActions, 'handover or return needs', 'handovers or returns need')} your confirmation.`;
+  }
   if (unreadNotifications > 0) return `You have ${plural(unreadNotifications, 'unread notification', 'unread notifications')}.`;
   return 'You are all caught up.';
 }
@@ -45,7 +48,7 @@ export function DashboardPage() {
   if (isPending) return <DashboardSkeleton />;
   if (isError) return <ErrorState message="We could not load your dashboard." onRetry={refetch} />;
 
-  const { listings, requests, unreadNotifications, incoming, upcoming, recent } = data;
+  const { listings, requests, unreadNotifications, incoming, actions, upcoming, recent } = data;
   const hasListings = listings.active + listings.inactive > 0;
   const steps = [
     { label: 'Add your first item', to: '/items/new', done: hasListings },
@@ -109,11 +112,11 @@ export function DashboardPage() {
       <section aria-labelledby="attention-heading">
         <Reveal>
           <h2 id="attention-heading" className="font-display text-3xl font-semibold text-forest">
-            Waiting for your answer
+            Needs your attention
           </h2>
         </Reveal>
         <div className="mt-5">
-          <AttentionList requests={incoming} total={requests.incomingPending} />
+          <AttentionList requests={incoming} total={requests.incomingPending} actions={actions} />
         </div>
       </section>
 
@@ -133,8 +136,16 @@ export function DashboardPage() {
           <DashboardStat label="Outgoing requests" value={requests.outgoingPending} icon={SendIcon} tone="amber" to="/requests/sent" hint="Waiting on a lender" delay={0.2} />
           <DashboardStat label="Borrowing now" value={requests.borrowing} icon={HandIcon} tone="moss" to="/requests/sent" hint="Approved items" delay={0.25} />
           <DashboardStat label="Lending now" value={requests.lending} icon={BoxIcon} tone="moss" to="/requests/received" hint="Items out on loan" delay={0.3} />
-          <DashboardStat label="Awaiting handover or return" value={requests.pendingActions} icon={CheckIcon} tone="clay" delay={0.35} />
-          <DashboardStat label="Completed" value={requests.completed} icon={TrophyIcon} tone="forest" delay={0.4} />
+          <DashboardStat
+            label="Awaiting handover or return"
+            value={requests.pendingActions}
+            icon={CheckIcon}
+            tone="clay"
+            to={requests.pendingActions > 0 ? `/requests/${actions[0].id}` : undefined}
+            hint="Needs your confirmation"
+            delay={0.35}
+          />
+          <DashboardStat label="Completed" value={requests.completed} icon={TrophyIcon} tone="forest" hint="Loans finished" delay={0.4} />
         </ul>
       </section>
 

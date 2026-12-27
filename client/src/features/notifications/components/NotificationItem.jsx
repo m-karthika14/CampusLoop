@@ -3,13 +3,17 @@ import { Link } from 'react-router-dom';
 
 import { EASE_OUT } from '../../../components/motion/primitives.jsx';
 import { timeAgo } from '../../../utils/formatTime.js';
-import { presentationFor, TONES } from '../notification.presentation.js';
+import { useCurrentUser } from '../../auth/auth.hooks.js';
+import { hrefFor, presentationFor, TONES } from '../notification.presentation.js';
 import { useMarkRead } from '../notifications.hooks.js';
 
 /** One notification. Opening it marks it read and goes to where it happened. */
 export function NotificationItem({ notification, index = 0, compact = false }) {
   const markRead = useMarkRead();
-  const { icon: Icon, tone, href } = presentationFor(notification.type);
+  const { data: user } = useCurrentUser();
+  const presentation = presentationFor(notification.type);
+  const { icon: Icon, tone } = presentation;
+  const href = hrefFor(presentation, notification, user);
 
   return (
     <motion.li

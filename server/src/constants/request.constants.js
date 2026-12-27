@@ -1,6 +1,5 @@
-// Phase 5 (this MVP) only ever reaches pending/approved/rejected/cancelled. The rest of the
-// state machine — handover, borrowed, return — is defined here so schema, queries and docs
-// agree, even though no endpoint can reach them yet (that is Phase 7).
+// The full life of a request. See modules/requests/request.state-machine.js for who may
+// move it between these, and in what order.
 export const REQUEST_STATUSES = [
   'pending',
   'approved',

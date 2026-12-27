@@ -15,29 +15,68 @@ const shortDate = (date) =>
  */
 const REQUEST_EVENTS = {
   request_received: {
-    recipient: (request) => request.lender,
+    recipients: (request) => [request.lender],
     message: (request) =>
       `${request.borrower.name} asked to borrow your ${request.item.title} (${shortDate(request.startDate)} – ${shortDate(request.endDate)})`,
   },
   request_approved: {
-    recipient: (request) => request.borrower,
+    recipients: (request) => [request.borrower],
     message: (request) => `${request.lender.name} approved your request for ${request.item.title}`,
   },
   request_rejected: {
-    recipient: (request) => request.borrower,
+    recipients: (request) => [request.borrower],
     message: (request) => `${request.lender.name} declined your request for ${request.item.title}`,
   },
   request_cancelled: {
-    recipient: (request) => request.lender,
+    recipients: (request) => [request.lender],
     message: (request) => `${request.borrower.name} cancelled their request for ${request.item.title}`,
+  },
+  handover_confirmed: {
+    recipients: (request) => [request.lender, request.borrower],
+    message: (request, recipient) =>
+      String(recipient._id) === String(request.lender._id)
+        ? `Handover of ${request.item.title} to ${request.borrower.name} is confirmed by both of you`
+        : `Handover of ${request.item.title} from ${request.lender.name} is confirmed by both of you`,
+  },
+  return_initiated: {
+    recipients: (request) => [request.lender],
+    message: (request) => `${request.borrower.name} says ${request.item.title} is back. Please confirm you have it`,
+  },
+  transaction_completed: {
+    recipients: (request) => [request.lender, request.borrower],
+    message: (request, recipient) =>
+      String(recipient._id) === String(request.lender._id)
+        ? `${request.item.title} is back with you. The loan to ${request.borrower.name} is complete`
+        : `Your loan of ${request.item.title} from ${request.lender.name} is complete. How did it go?`,
   },
 };
 
 /**
- * Records a request event for the person it concerns. Pass the surrounding `session` so the
- * notification commits atomically with the change that caused it. Idempotent: a repeated
- * event for the same request and recipient is ignored instead of delivered twice (an upsert,
- * not a duplicate-key error, because an error would abort the whole transaction).
+ * Records one notification. Idempotent: the same event for the same recipient is ignored
+ * the second time (an upsert, not a duplicate-key error, because an error would abort the
+ * whole transaction it is part of).
+ */
+async function deliver({ type, recipient, message, resourceType, resourceId, session }) {
+  const dedupeKey = `${type}:${resourceId}:${recipient}`;
+  await Notification.updateOne(
+    { dedupeKey },
+    {
+      $setOnInsert: {
+        recipient,
+        type,
+        message: message.slice(0, 240),
+        resourceType,
+        resourceId,
+        dedupeKey,
+      },
+    },
+    { upsert: true, session },
+  );
+}
+
+/**
+ * Records a request event for the people it concerns. Pass the surrounding `session` so the
+ * notifications commit atomically with the change that caused them.
  */
 export async function notifyRequestEvent(type, requestId, { session } = {}) {
   const event = REQUEST_EVENTS[type];
@@ -52,21 +91,29 @@ export async function notifyRequestEvent(type, requestId, { session } = {}) {
     .session(session ?? null);
   if (!request) return;
 
-  const recipient = event.recipient(request)._id;
-  await Notification.updateOne(
-    { dedupeKey: `${type}:${request._id}:${recipient}` },
-    {
-      $setOnInsert: {
-        recipient,
-        type,
-        message: event.message(request).slice(0, 240),
-        resourceType: 'request',
-        resourceId: request._id,
-        dedupeKey: `${type}:${request._id}:${recipient}`,
-      },
-    },
-    { upsert: true, session },
-  );
+  for (const recipient of event.recipients(request)) {
+    await deliver({
+      type,
+      recipient: recipient._id,
+      message: event.message(request, recipient),
+      resourceType: 'request',
+      resourceId: request._id,
+      session,
+    });
+  }
+}
+
+/** Tells a student they have been reviewed. Names the reviewer and the stars, never the comment. */
+export async function notifyReviewReceived(review, reviewerName, { session } = {}) {
+  const stars = `${review.rating} ${review.rating === 1 ? 'star' : 'stars'}`;
+  await deliver({
+    type: 'review_received',
+    recipient: review.reviewee,
+    message: `${reviewerName} gave you ${stars}`,
+    resourceType: 'review',
+    resourceId: review._id,
+    session,
+  });
 }
 
 export const countUnread = (userId) => Notification.countDocuments({ recipient: userId, readAt: null });

@@ -8,10 +8,11 @@ import { paginationMeta } from '../../utils/pagination.js';
 import { inTransaction } from '../../utils/transaction.js';
 import { notifyRequestEvent } from '../notifications/notification.service.js';
 import { hasBlockingConflict } from './availability.service.js';
+import { canTransition, roleOf } from './request.state-machine.js';
 
 const DUPLICATE_KEY = 11000;
 const POPULATE_PATHS = [
-  { path: 'item', select: 'title imageUrl' },
+  { path: 'item', select: 'title imageUrl category' },
   { path: 'borrower', select: 'name' },
   { path: 'lender', select: 'name' },
 ];
@@ -176,4 +177,93 @@ export async function cancelRequest(requestId, borrowerId) {
     await notifyRequestEvent('request_cancelled', request._id, { session });
   });
   return withParticipants(BorrowRequest.findById(request._id));
+}
+
+// ---------------------------------------------------------------------------------------
+// Handover and return: two-party confirmations.
+//
+// Each step needs both people. The first confirmation moves the request into the matching
+// "_pending" state; the second moves it on. Every action below runs in a transaction, reads
+// the request fresh inside it, and is safe to repeat: a person who has already confirmed a
+// step gets the current state back, not an error and not a second event.
+// ---------------------------------------------------------------------------------------
+
+/** Loads the request for a participant. Anyone else gets "not found", like every other request route. */
+async function loadForStep(requestId, userId, session) {
+  if (!mongoose.isValidObjectId(requestId)) throw notFound();
+
+  const request = await BorrowRequest.findById(requestId).session(session);
+  const role = request && roleOf(request, userId);
+  if (!role) throw notFound();
+  return { request, role };
+}
+
+function advance(request, to) {
+  if (!canTransition(request.status, to)) throw bookingConflict(`A ${request.status} request cannot become ${to}`);
+  request.status = to;
+}
+
+export async function confirmHandover(requestId, userId) {
+  await inTransaction(async (session) => {
+    const { request, role } = await loadForStep(requestId, userId, session);
+    // Already confirmed by this person, at whatever stage the request has reached since.
+    if (request.handoverConfirmedAt[role]) return;
+
+    if (request.status === 'pending') throw bookingConflict('Handover can only be confirmed once the request is approved');
+    if (!['approved', 'handover_pending'].includes(request.status)) {
+      throw bookingConflict('This request is not waiting for a handover');
+    }
+
+    request.set(`handoverConfirmedAt.${role}`, new Date());
+    const otherRole = role === 'borrower' ? 'lender' : 'borrower';
+    const bothConfirmed = Boolean(request.handoverConfirmedAt[otherRole]);
+
+    if (request.status === 'approved') advance(request, 'handover_pending');
+    if (bothConfirmed) advance(request, 'borrowed');
+    await request.save({ session });
+
+    if (bothConfirmed) await notifyRequestEvent('handover_confirmed', request._id, { session });
+  });
+  return withParticipants(BorrowRequest.findById(requestId));
+}
+
+function notHandedOver(request) {
+  return bookingConflict(
+    ['approved', 'handover_pending'].includes(request.status)
+      ? 'The item has not been handed over yet'
+      : 'This request is not an active loan',
+  );
+}
+
+/** The borrower says the item is back with the lender. */
+export async function initiateReturn(requestId, borrowerId) {
+  await inTransaction(async (session) => {
+    const { request, role } = await loadForStep(requestId, borrowerId, session);
+    if (role !== 'borrower') throw new ApiError(403, 'Only the borrower can start the return', { code: 'FORBIDDEN' });
+    if (request.returnConfirmedAt.borrower) return;
+    if (request.status !== 'borrowed') throw notHandedOver(request);
+
+    request.set('returnConfirmedAt.borrower', new Date());
+    advance(request, 'return_pending');
+    await request.save({ session });
+    await notifyRequestEvent('return_initiated', request._id, { session });
+  });
+  return withParticipants(BorrowRequest.findById(requestId));
+}
+
+/** The lender confirms they have the item back. This is what completes the loan. */
+export async function confirmReturn(requestId, userId) {
+  await inTransaction(async (session) => {
+    const { request, role } = await loadForStep(requestId, userId, session);
+    if (request.returnConfirmedAt[role]) return;
+
+    if (request.status === 'borrowed') throw bookingConflict('The borrower needs to start the return first');
+    if (request.status !== 'return_pending') throw notHandedOver(request);
+
+    request.set(`returnConfirmedAt.${role}`, new Date());
+    advance(request, 'completed');
+    await request.save({ session });
+    await notifyRequestEvent('transaction_completed', request._id, { session });
+  });
+  return withParticipants(BorrowRequest.findById(requestId));
 }

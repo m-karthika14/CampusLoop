@@ -15,6 +15,9 @@ export function createRequestRoutes(env) {
   router.get('/:requestId', auth, requestController.detail);
   router.patch('/:requestId/decision', auth, validateBody(decisionSchema), requestController.decide);
   router.post('/:requestId/cancel', auth, requestController.cancel);
+  router.post('/:requestId/handover-confirmations', auth, requestController.confirmHandover);
+  router.post('/:requestId/return-initiation', auth, requestController.initiateReturn);
+  router.post('/:requestId/return-confirmations', auth, requestController.confirmReturn);
 
   return router;
 }

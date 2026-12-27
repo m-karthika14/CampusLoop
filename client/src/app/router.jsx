@@ -16,6 +16,7 @@ import { SmartMatchPage } from '../features/matching/pages/SmartMatchPage.jsx';
 import { MyProfilePage } from '../features/profile/pages/MyProfilePage.jsx';
 import { LandingPage } from '../features/public/pages/LandingPage.jsx';
 import { NotFoundPage } from '../features/public/pages/NotFoundPage.jsx';
+import { RequestDetailsPage } from '../features/requests/pages/RequestDetailsPage.jsx';
 import { ReceivedRequestsPage } from '../features/requests/pages/ReceivedRequestsPage.jsx';
 import { SentRequestsPage } from '../features/requests/pages/SentRequestsPage.jsx';
 import { StudentProfilePage } from '../features/students/pages/StudentProfilePage.jsx';
@@ -55,6 +56,7 @@ export const router = createBrowserRouter([
           { path: '/my-items', element: <MyItemsPage />, handle: { wide: true } },
           { path: '/requests/received', element: <ReceivedRequestsPage /> },
           { path: '/requests/sent', element: <SentRequestsPage /> },
+          { path: '/requests/:requestId', element: <RequestDetailsPage />, handle: { wide: true } },
         ],
       },
     ],

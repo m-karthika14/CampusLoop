@@ -137,7 +137,7 @@ describe('profiles and the student directory', () => {
       const [student] = response.body.data.students;
       expect(student.name).toBe('Directory Viewer');
       expect(Object.keys(student).sort()).toEqual(
-        ['avatarUrl', 'bio', 'college', 'department', 'id', 'memberSince', 'name', 'studyYear'].sort(),
+        ['avatarUrl', 'bio', 'college', 'department', 'id', 'memberSince', 'name', 'rating', 'studyYear'].sort(),
       );
       expect(JSON.stringify(response.body)).not.toMatch(/@example\.edu|passwordHash/);
     });

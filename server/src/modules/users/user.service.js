@@ -1,9 +1,11 @@
 import mongoose from 'mongoose';
 
+import { BorrowRequest } from '../../models/BorrowRequest.model.js';
 import { Item } from '../../models/Item.model.js';
 import { User } from '../../models/User.model.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { paginationMeta } from '../../utils/pagination.js';
+import { getRatingSummaries } from '../reviews/review.service.js';
 
 const PUBLIC_FIELDS = 'name college department studyYear bio avatarUrl createdAt';
 const PROFILE_ITEM_LIMIT = 50;
@@ -38,7 +40,8 @@ export async function listStudents({ page, limit, search, department, studyYear 
   ]);
 
   const sortedDepartments = departments.sort((a, b) => a.localeCompare(b));
-  return { students, departments: sortedDepartments, meta: paginationMeta({ page, limit, total }) };
+  const ratings = await getRatingSummaries(students.map((student) => student._id));
+  return { students, ratings, departments: sortedDepartments, meta: paginationMeta({ page, limit, total }) };
 }
 
 export async function getStudentProfile(studentId) {
@@ -53,5 +56,12 @@ export async function getStudentProfile(studentId) {
     .limit(PROFILE_ITEM_LIMIT)
     .populate('owner', 'name');
 
-  return { student, items };
+  // Counted from loans that really finished: a loan only counts once both people confirmed the return.
+  const [lent, borrowed, ratings] = await Promise.all([
+    BorrowRequest.countDocuments({ lender: student._id, status: 'completed' }),
+    BorrowRequest.countDocuments({ borrower: student._id, status: 'completed' }),
+    getRatingSummaries([student._id]),
+  ]);
+
+  return { student, items, rating: ratings.get(String(student._id)), stats: { lent, borrowed } };
 }

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 
 import { EASE_OUT, trackPointer } from '../../../components/motion/primitives.jsx';
 import { Avatar, toneFor } from '../../../components/ui/Avatar.jsx';
+import { formatRating, reviewCountLabel } from '../../../utils/formatRating.js';
+import { StarRating } from '../../reviews/components/StarRating.jsx';
 
 const cardVariants = {
   hidden: { opacity: 0, y: 22, scale: 0.97 },
@@ -54,6 +56,13 @@ function CardBody({ student, isYou }) {
         </div>
         <h3 className="mt-3 font-display text-xl font-semibold leading-snug text-forest">{student.name}</h3>
         <p className="mt-0.5 text-sm text-ink-soft">{details.join(' · ')}</p>
+        {student.rating?.count > 0 && (
+          <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-forest">
+            <StarRating value={Math.round(student.rating.average)} size={15} />
+            {formatRating(student.rating)}
+            <span className="font-normal text-ink-soft">({reviewCountLabel(student.rating.count)})</span>
+          </p>
+        )}
         {student.bio ? (
           <p className="mt-3 line-clamp-2 text-[0.95rem] text-ink/85">{student.bio}</p>
         ) : (

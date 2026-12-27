@@ -1,14 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { CountUp, EASE_OUT, Reveal, WordReveal } from '../../../components/motion/primitives.jsx';
 import { Avatar } from '../../../components/ui/Avatar.jsx';
 import { EmptyState } from '../../../components/ui/EmptyState.jsx';
 import { ErrorState } from '../../../components/ui/ErrorState.jsx';
+import { Pagination } from '../../../components/ui/Pagination.jsx';
 import { Skeleton } from '../../../components/ui/Skeleton.jsx';
+import { formatRating, reviewCountLabel } from '../../../utils/formatRating.js';
 import { useCurrentUser } from '../../auth/auth.hooks.js';
 import { ItemCard } from '../../items/components/ItemCard.jsx';
+import { ReviewCard } from '../../reviews/components/ReviewCard.jsx';
+import { useStudentReviews } from '../../reviews/reviews.hooks.js';
 import { getStudent } from '../students.api.js';
 
 const AVATAR_SIZE = 128;
@@ -66,6 +71,45 @@ function Stat({ label, children, delay }) {
   );
 }
 
+const REVIEWS_PER_PAGE = 5;
+
+function ReviewsSection({ studentId, studentName, isYou }) {
+  const [page, setPage] = useState(1);
+  const { data, isPending, isError, refetch } = useStudentReviews(studentId, { page, limit: REVIEWS_PER_PAGE });
+
+  return (
+    <section aria-labelledby="reviews-heading" className="mt-14">
+      <Reveal>
+        <h2 id="reviews-heading" className="font-display text-3xl font-semibold text-forest">
+          Reviews
+        </h2>
+        {data && (
+          <p className="mt-1 text-ink-soft">
+            {data.rating.count > 0
+              ? `${formatRating(data.rating)} average from ${reviewCountLabel(data.rating.count)}.`
+              : `${isYou ? 'You have' : `${studentName} has`} no reviews yet.`}
+          </p>
+        )}
+      </Reveal>
+      <div className="mt-6">
+        {isPending && <Skeleton className="h-28 rounded-3xl" />}
+        {isError && !data && <ErrorState message="We could not load reviews." onRetry={refetch} />}
+        {data && data.reviews.length === 0 && <EmptyState>No reviews yet. They appear after a loan is completed.</EmptyState>}
+        {data && data.reviews.length > 0 && (
+          <>
+            <ul className="space-y-4">
+              {data.reviews.map((review, index) => (
+                <ReviewCard key={review.id} review={review} index={index} />
+              ))}
+            </ul>
+            <Pagination page={data.page} totalPages={data.totalPages} onPageChange={setPage} />
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function ProfileSkeleton() {
   return (
     <div role="status" aria-label="Loading profile" className="space-y-8">
@@ -104,9 +148,9 @@ export function StudentProfilePage() {
   }
   if (isError) return <ErrorState message="We could not load this profile." onRetry={refetch} />;
 
-  const { student, items } = data;
+  const { student, items, stats } = data;
   const isYou = student.id === user?.id;
-  const categories = new Set(items.map((item) => item.category)).size;
+  const rating = formatRating(student.rating);
   const details = [student.college, student.department, student.studyYear && `Year ${student.studyYear}`].filter(Boolean);
 
   return (
@@ -178,14 +222,17 @@ export function StudentProfilePage() {
           </div>
         </div>
 
-        <div className="relative mt-10 grid gap-3 sm:grid-cols-3">
+        <div className="relative mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Active items" delay={0.9}>
-            <CountUp value={items.length} />
+            <CountUp value={items.length} immediate />
           </Stat>
-          <Stat label="Categories" delay={1}>
-            <CountUp value={categories} />
+          <Stat label={rating ? `Rating · ${reviewCountLabel(student.rating.count)}` : 'Rating · no reviews yet'} delay={1}>
+            {rating ?? '—'}
           </Stat>
-          <Stat label="On CampusLoop since" delay={1.1}>
+          <Stat label={`Loans completed · ${stats.lent} lent, ${stats.borrowed} borrowed`} delay={1.1}>
+            <CountUp value={stats.lent + stats.borrowed} immediate />
+          </Stat>
+          <Stat label="On CampusLoop since" delay={1.2}>
             {memberSince(student.memberSince)}
           </Stat>
         </div>
@@ -227,6 +274,8 @@ export function StudentProfilePage() {
           )}
         </div>
       </section>
+
+      <ReviewsSection studentId={student.id} studentName={student.name} isYou={isYou} />
     </>
   );
 }

@@ -2,6 +2,7 @@ import { BLOCKING_REQUEST_STATUSES } from '../../constants/request.constants.js'
 import { BorrowRequest } from '../../models/BorrowRequest.model.js';
 import { Item } from '../../models/Item.model.js';
 import { todayUTC } from '../../utils/dateRange.js';
+import { nextActionFor, OWED_ACTIONS, roleOf } from '../requests/request.state-machine.js';
 import { countUnread, listNotifications } from '../notifications/notification.service.js';
 
 const PARTICIPANT_POPULATE = [
@@ -10,9 +11,9 @@ const PARTICIPANT_POPULATE = [
   { path: 'lender', select: 'name' },
 ];
 
-// Handover and return confirmations arrive with the transaction workflow; the statuses
-// already exist, so these counts become non-zero on their own when that ships.
-const ACTION_STATUSES = ['handover_pending', 'return_pending'];
+// Steps where somebody may still owe a confirmation. Whether it is *this* student's turn
+// depends on who has confirmed, so it is decided per request below.
+const CONFIRMATION_STATUSES = ['approved', 'handover_pending', 'return_pending'];
 
 /**
  * Everything on the dashboard, for one student. Every query is scoped to `userId` in the
@@ -21,7 +22,7 @@ const ACTION_STATUSES = ['handover_pending', 'return_pending'];
 export async function buildDashboardSummary(userId) {
   const mine = { $or: [{ borrower: userId }, { lender: userId }] };
 
-  const [itemCounts, requestCounts, incoming, upcoming, unreadNotifications, recent] = await Promise.all([
+  const [itemCounts, requestCounts, incoming, upcoming, confirmable, unreadNotifications, recent] = await Promise.all([
     Item.aggregate([
       { $match: { owner: userId, deletedAt: null } },
       { $group: { _id: '$status', count: { $sum: 1 } } },
@@ -40,9 +41,14 @@ export async function buildDashboardSummary(userId) {
       .sort({ startDate: 1, _id: 1 })
       .limit(4)
       .populate(PARTICIPANT_POPULATE),
+    BorrowRequest.find({ ...mine, status: { $in: CONFIRMATION_STATUSES } }).sort({ updatedAt: 1, _id: 1 }).populate(PARTICIPANT_POPULATE),
     countUnread(userId),
     listNotifications(userId, { page: 1, limit: 4 }),
   ]);
+
+  // What this student still has to confirm: a handover they have not confirmed, or a return
+  // they have been asked to confirm.
+  const owed = confirmable.filter((request) => OWED_ACTIONS.includes(nextActionFor(request, roleOf(request, userId))));
 
   const items = Object.fromEntries(itemCounts.map((row) => [row._id, row.count]));
   const count = (role, statuses) =>
@@ -58,12 +64,13 @@ export async function buildDashboardSummary(userId) {
         outgoingPending: count('borrower', ['pending']),
         borrowing: count('borrower', BLOCKING_REQUEST_STATUSES),
         lending: count('lender', BLOCKING_REQUEST_STATUSES),
-        pendingActions: count(null, ACTION_STATUSES),
+        pendingActions: owed.length,
         completed: count(null, ['completed']),
       },
       unreadNotifications,
     },
     incoming,
+    actions: owed.slice(0, 3),
     upcoming,
     recent: recent.notifications,
   };

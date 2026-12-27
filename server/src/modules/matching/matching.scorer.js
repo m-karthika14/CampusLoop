@@ -37,6 +37,11 @@ export function buildQueryProfile(queryText, explicitCategory) {
   };
 }
 
+/** 1 star earns nothing, 5 stars earn the full reputation budget. Only called with enough reviews. */
+export function reputationPoints(average) {
+  return ((average - 1) / 4) * COMPONENT_MAX.reputation;
+}
+
 function freshnessPoints(createdAt, now) {
   const ageDays = (now - new Date(createdAt)) / DAY_MS;
   return FRESHNESS_TIERS.find((tier) => ageDays <= tier.maxAgeDays)?.points ?? 0;
@@ -49,7 +54,7 @@ const quote = (words) => `“${words.join(' ')}”`;
  * answer. Returns the 0-100 score, whether the listing is an exact match, whether it is
  * worth showing as an alternative, and the plain-language reasons.
  */
-export function scoreCandidate({ profile, item, contested = false, now, reputation = null, location = null }) {
+export function scoreCandidate({ profile, item, contested = false, now, reputation = null, lenderRating = null, location = null }) {
   const titleTokens = new Set(tokenize(item.title));
   const descriptionTokens = new Set(tokenize(item.description));
   const titlePhrase = tokenize(item.title).join(' ');
@@ -90,7 +95,8 @@ export function scoreCandidate({ profile, item, contested = false, now, reputati
     earned += location;
     possible += COMPONENT_MAX.location;
   }
-  const score = Math.round((earned / possible) * 100);
+  const rawScore = (earned / possible) * 100;
+  const score = Math.round(rawScore);
 
   const categoryOk = !profile.categoryIsExplicit || item.category === profile.category;
   const wordsFor = (tokens) => tokens.map((token) => profile.wordFor[token] ?? token);
@@ -120,10 +126,15 @@ export function scoreCandidate({ profile, item, contested = false, now, reputati
   }
   reasons.push('Available for the requested dates');
   if (!contested) reasons.push('No one else has asked for these dates');
+  if (reputation !== null && lenderRating?.average >= 4) {
+    reasons.push(`Lender is rated ${lenderRating.average} from ${lenderRating.count} reviews`);
+  }
   if (freshness >= 5) reasons.push('Listed in the last week');
 
   return {
     score,
+    // Unrounded, used only for ordering: two lenders that both show "93" can still be told apart.
+    rawScore,
     isExact,
     isAlternativeCandidate: !isExact && (hasSignal || categoryOnly),
     categoryOnly,
@@ -135,7 +146,7 @@ export function scoreCandidate({ profile, item, contested = false, now, reputati
 /** Best score first; then the newer listing; then id, so equal scores never reorder between calls. */
 export function compareResults(a, b) {
   return (
-    b.score - a.score ||
+    b.rawScore - a.rawScore ||
     b.relevance - a.relevance ||
     new Date(b.item.createdAt) - new Date(a.item.createdAt) ||
     String(a.item._id).localeCompare(String(b.item._id))

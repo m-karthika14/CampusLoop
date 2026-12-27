@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { AVAILABILITY_POINTS, COMPONENT_MAX, FRESHNESS_TIERS, RELEVANCE_POINTS } from '../modules/matching/matching.config.js';
 import { normalizeText, stem, tokenize } from '../modules/matching/matching.normalizer.js';
-import { buildQueryProfile, compareResults, scoreCandidate } from '../modules/matching/matching.scorer.js';
+import { buildQueryProfile, compareResults, reputationPoints, scoreCandidate } from '../modules/matching/matching.scorer.js';
 import { SYNONYM_GROUPS, findConcepts, getGroup } from '../modules/matching/matching.synonyms.js';
 
 const NOW = new Date('2026-03-01T12:00:00Z');
@@ -196,6 +196,26 @@ describe('scoring a listing', () => {
     expect(rated.score).toBeGreaterThanOrEqual(without.score);
   });
 
+  it('turns a lender’s average into reputation points, and only counts them when given', () => {
+    expect(reputationPoints(5)).toBe(COMPONENT_MAX.reputation);
+    expect(reputationPoints(1)).toBe(0);
+    expect(reputationPoints(3)).toBe(COMPONENT_MAX.reputation / 2);
+
+    const lenderRating = { average: 4.8, count: 6 };
+    const rated = score('calculator', item(), { reputation: reputationPoints(4.8), lenderRating });
+    expect(rated.reasons).toContain('Lender is rated 4.8 from 6 reviews');
+    expect(score('calculator', item()).reasons.join(' ')).not.toContain('rated');
+  });
+
+  it('ranks a poorly rated lender below an unrated one, and a well rated one above', () => {
+    const unrated = score('calculator', item());
+    const poor = score('calculator', item(), { reputation: reputationPoints(1.5), lenderRating: { average: 1.5, count: 5 } });
+    const good = score('calculator', item(), { reputation: reputationPoints(5), lenderRating: { average: 5, count: 5 } });
+
+    expect(poor.rawScore).toBeLessThan(unrated.rawScore);
+    expect(good.rawScore).toBeGreaterThan(unrated.rawScore);
+  });
+
   it('keeps every score between 0 and 100', () => {
     for (const listing of [item(), item({ title: 'x', description: 'y', createdAt: daysAgo(900) })]) {
       const { score: value } = score('calculator', listing, { contested: true });
@@ -210,7 +230,10 @@ describe('scoring a listing', () => {
 });
 
 describe('ordering', () => {
-  const result = (overrides) => ({ score: 80, relevance: 30, item: { _id: 'b'.repeat(24), createdAt: daysAgo(5) }, ...overrides });
+  const result = (overrides) => {
+    const entry = { score: 80, relevance: 30, item: { _id: 'b'.repeat(24), createdAt: daysAgo(5) }, ...overrides };
+    return { rawScore: entry.score, ...entry };
+  };
 
   it('orders by score, then relevance, then newest, then id', () => {
     const ordered = [
@@ -225,6 +248,12 @@ describe('ordering', () => {
     expect(ordered[1].relevance).toBe(40);
     expect(String(ordered[2].item._id)).toBe('c'.repeat(24));
     expect(String(ordered[3].item._id)).toBe('a'.repeat(24));
+  });
+
+  it('uses the unrounded score, so equal-looking scores keep their true order', () => {
+    const better = result({ rawScore: 80.4, score: 80 });
+    const worse = result({ rawScore: 79.6, score: 80, item: { _id: 'a'.repeat(24), createdAt: daysAgo(1) } });
+    expect([worse, better].sort(compareResults)).toEqual([better, worse]);
   });
 
   it('is stable regardless of the order the database returned things in', () => {
