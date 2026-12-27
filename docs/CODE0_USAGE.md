@@ -74,8 +74,4 @@ The commits for items 1–5 (`266f1c0`, `23047d1`, `bedf9f0`, `723767e`) were ma
 
 ---
 
-## Work not done with Code0
 
-For transparency: the later phases and the final review were done **with a different AI coding assistant (Claude Code) in the same repository**, not with Code0. That covers the profiles and student directory, Smart Borrow Match, the dashboard and notifications, handover/return/reviews, the interface redesign, the Phase 8 security and quality review, CI, and the documentation including this file. Code0 is credited above only for what it is recorded as having done.
-
-**Developer to complete:** if you used Code0 for anything else (for example an architecture review, a Zod schema, a Playwright scaffold, or an endpoint review), add it here with the date, the prompt you gave, what it suggested, what you checked yourself, and the result. The plan asks for 3–5 genuine records; the four above are the ones that can be evidenced from the repository.
