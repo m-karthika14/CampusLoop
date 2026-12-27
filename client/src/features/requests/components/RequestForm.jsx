@@ -2,7 +2,7 @@ import { useId } from 'react';
 
 import { useCreateRequest } from '../requests.hooks.js';
 
-export function RequestForm({ itemId, onSent }) {
+export function RequestForm({ itemId, onSent, defaultStartDate, defaultEndDate }) {
   const createRequest = useCreateRequest();
   const startId = useId();
   const endId = useId();
@@ -38,6 +38,7 @@ export function RequestForm({ itemId, onSent }) {
               name="startDate"
               type="date"
               required
+              defaultValue={defaultStartDate}
               aria-invalid={Boolean(fieldErrors.startDate)}
               className="mt-1 w-full rounded border border-forest/40 bg-white px-3 py-2"
             />
@@ -52,6 +53,7 @@ export function RequestForm({ itemId, onSent }) {
               name="endDate"
               type="date"
               required
+              defaultValue={defaultEndDate}
               aria-invalid={Boolean(fieldErrors.endDate)}
               className="mt-1 w-full rounded border border-forest/40 bg-white px-3 py-2"
             />

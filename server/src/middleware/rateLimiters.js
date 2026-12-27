@@ -25,6 +25,8 @@ export function createRateLimiters(env) {
   const scale = env.RATE_LIMIT_SCALE;
 
   return {
+    // Smart Match runs several queries per call, so it gets its own, tighter ceiling.
+    matching: limiter({ windowMs: 60 * 1000, limit: 30 * scale }),
     register: limiter({ windowMs: 60 * 60 * 1000, limit: 30 * scale }),
     login: [
       // Caps guessing across many accounts from one address.

@@ -12,6 +12,7 @@ import { requestId } from './middleware/requestId.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { createItemRoutes } from './modules/items/item.routes.js';
+import { createMatchingRoutes } from './modules/matching/matching.routes.js';
 import { createRequestRoutes } from './modules/requests/request.routes.js';
 import { createUserRoutes } from './modules/users/user.routes.js';
 
@@ -37,6 +38,7 @@ export function createApp({ env, logger }) {
   app.use('/api/v1/users', usersRouter);
   app.use('/api/v1/students', studentsRouter);
   app.use('/api/v1/requests', createRequestRoutes(env));
+  app.use('/api/v1/matching', createMatchingRoutes(env));
 
   app.use(notFound);
   app.use(errorHandler(logger));

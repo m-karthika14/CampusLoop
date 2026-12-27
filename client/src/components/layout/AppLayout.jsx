@@ -9,6 +9,7 @@ import { LoopMark } from '../ui/LoopMark.jsx';
 
 const NAV_ITEMS = [
   { to: '/explore', label: 'Explore', prefix: '/explore' },
+  { to: '/match', label: 'Smart Match', prefix: '/match' },
   { to: '/students', label: 'Students', prefix: '/students' },
   { to: '/my-items', label: 'My items', prefix: '/my-items' },
   { to: '/requests/received', label: 'Requests', prefix: '/requests' },

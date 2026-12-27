@@ -3,7 +3,7 @@ import { BorrowRequest } from '../../models/BorrowRequest.model.js';
 import { rangesOverlap } from '../../utils/dateRange.js';
 
 /**
- * Shared by request approval and Smart Match (Phase 7): true if any request in a blocking
+ * Shared by request approval and Smart Match: true if any request in a blocking
  * status overlaps the given range for this item. Pass `session` to make the check part of
  * an ongoing transaction, and `excludeRequestId` to ignore the request being decided on.
  */
@@ -21,4 +21,27 @@ export async function hasBlockingConflict({ item, startDate, endDate, excludeReq
 
 export async function itemHasBlockingBooking(itemId) {
   return hasBlockingConflict({ item: itemId, startDate: new Date(0), endDate: new Date('9999-12-31') });
+}
+
+/**
+ * For many items at once: which are blocked for the range (a blocking-status request
+ * overlaps) and which are merely contested (a pending request overlaps, which does not
+ * block anything but is worth telling a borrower). Uses the same overlap rule as
+ * hasBlockingConflict, so Smart Match and approval can never disagree.
+ */
+export async function findBookingStatuses({ itemIds, startDate, endDate }) {
+  const blocked = new Set();
+  const contested = new Set();
+  if (itemIds.length === 0) return { blocked, contested };
+
+  const requests = await BorrowRequest.find({
+    item: { $in: itemIds },
+    status: { $in: [...BLOCKING_REQUEST_STATUSES, 'pending'] },
+  }).select('item status startDate endDate');
+
+  for (const request of requests) {
+    if (!rangesOverlap(startDate, endDate, request.startDate, request.endDate)) continue;
+    (request.status === 'pending' ? contested : blocked).add(String(request.item));
+  }
+  return { blocked, contested };
 }

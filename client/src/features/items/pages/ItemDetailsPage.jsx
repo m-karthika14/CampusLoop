@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { ConfirmDialog } from '../../../components/shared/ConfirmDialog.jsx';
 import { ErrorState } from '../../../components/ui/ErrorState.jsx';
@@ -9,10 +9,14 @@ import { RequestForm } from '../../requests/components/RequestForm.jsx';
 import { useDeleteItem, useSetItemStatus } from '../items.hooks.js';
 import { getItem } from '../items.api.js';
 
+// Smart Match links here with the dates already searched; anything that is not a plain date is ignored.
+const dateParam = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value ?? '') ? value : undefined);
+
 export function ItemDetailsPage() {
   const { itemId } = useParams();
   const { data: user } = useCurrentUser();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [requestSent, setRequestSent] = useState(false);
@@ -85,7 +89,12 @@ export function ItemDetailsPage() {
           page.
         </p>
       ) : (
-        <RequestForm itemId={item.id} onSent={() => setRequestSent(true)} />
+        <RequestForm
+          itemId={item.id}
+          onSent={() => setRequestSent(true)}
+          defaultStartDate={dateParam(searchParams.get('start'))}
+          defaultEndDate={dateParam(searchParams.get('end'))}
+        />
       ))}
 
       <ConfirmDialog

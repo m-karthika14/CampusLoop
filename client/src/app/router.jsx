@@ -11,6 +11,7 @@ import { EditItemPage } from '../features/items/pages/EditItemPage.jsx';
 import { ExploreItemsPage } from '../features/items/pages/ExploreItemsPage.jsx';
 import { ItemDetailsPage } from '../features/items/pages/ItemDetailsPage.jsx';
 import { MyItemsPage } from '../features/items/pages/MyItemsPage.jsx';
+import { SmartMatchPage } from '../features/matching/pages/SmartMatchPage.jsx';
 import { MyProfilePage } from '../features/profile/pages/MyProfilePage.jsx';
 import { LandingPage } from '../features/public/pages/LandingPage.jsx';
 import { NotFoundPage } from '../features/public/pages/NotFoundPage.jsx';
@@ -42,6 +43,7 @@ export const router = createBrowserRouter([
         children: [
           { path: '/home', element: <HomePage /> },
           { path: '/explore', element: <ExploreItemsPage /> },
+          { path: '/match', element: <SmartMatchPage />, handle: { wide: true } },
           { path: '/students', element: <StudentsPage />, handle: { wide: true } },
           { path: '/students/:studentId', element: <StudentProfilePage />, handle: { wide: true } },
           { path: '/profile', element: <MyProfilePage />, handle: { wide: true } },

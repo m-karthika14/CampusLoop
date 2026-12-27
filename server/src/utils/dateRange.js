@@ -25,7 +25,7 @@ export function todayUTC() {
 /**
  * Half-open intervals [aStart, aEnd) and [bStart, bEnd): a booking ending the day another
  * begins does not conflict with it. Use this exact convention everywhere date ranges are
- * compared, so the UI, validation and Smart Match (Phase 7) never disagree.
+ * compared, so the UI, validation and Smart Match never disagree.
  */
 export function rangesOverlap(aStart, aEnd, bStart, bEnd) {
   return aStart < bEnd && aEnd > bStart;

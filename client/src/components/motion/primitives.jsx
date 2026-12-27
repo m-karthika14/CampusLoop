@@ -20,9 +20,11 @@ export function Reveal({ children, delay = 0, y = 18, className = '', as = 'div'
 }
 
 /** Counts up to `value` when it first appears. Shows the final number straight away for reduced motion. */
-export function CountUp({ value, duration = 1.1, className = '' }) {
+export function CountUp({ value, duration = 1.1, className = '', immediate = false }) {
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true });
+  const seen = useInView(ref, { once: true });
+  // `immediate` is for numbers that sit beside an animation which starts straight away.
+  const inView = immediate || seen;
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(reduced ? value : 0);
 
