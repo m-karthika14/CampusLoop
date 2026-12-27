@@ -12,7 +12,7 @@ import { RequestStatusBadge } from './RequestStatusBadge.jsx';
 function Thumbnail({ item }) {
   const tone = toneFor(item.id);
   return item.imageUrl ? (
-    <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />
+    <img src={item.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
   ) : (
     <div className="grid h-full w-full place-items-center font-display text-3xl font-semibold" style={{ backgroundColor: tone.bg, color: tone.fg }} aria-hidden="true">
       {item.title.charAt(0).toUpperCase()}

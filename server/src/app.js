@@ -34,6 +34,13 @@ export function createApp({ env, logger }) {
   const { itemsRouter, myItemsRoute } = createItemRoutes(env);
   const { usersRouter, studentsRouter } = createUserRoutes(env);
 
+  // Everything here is personal to the signed-in student (or reflects live state), so no
+  // browser, proxy or CDN may keep a copy of any API response.
+  app.use('/api/v1', (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+
   app.use('/api/v1/health', healthRouter);
   app.use('/api/v1/auth', createAuthRouter(env));
   app.use('/api/v1/items', itemsRouter);

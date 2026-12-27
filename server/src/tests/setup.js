@@ -23,6 +23,14 @@ export async function startTestApp(envOverrides = {}) {
   await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
 
   return {
+    // Lets a test build a second app from the same configuration with its own logger.
+    envForLogging: {
+      NODE_ENV: 'test',
+      CLIENT_ORIGIN: env.CLIENT_ORIGIN,
+      MONGODB_URI: env.MONGODB_URI,
+      JWT_SECRET: env.JWT_SECRET,
+      RATE_LIMIT_SCALE: String(env.RATE_LIMIT_SCALE),
+    },
     app: createApp({ env, logger: createLogger(env.LOG_LEVEL) }),
     async stop() {
       await disconnectDatabase();

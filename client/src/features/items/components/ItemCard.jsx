@@ -13,7 +13,7 @@ export function ItemCard({ item, isOwn, showOwner = true }) {
       className="group spotlight block overflow-hidden rounded-3xl border border-forest/10 bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift"
     >
       {item.imageUrl ? (
-        <img src={item.imageUrl} alt="" className="h-40 w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+        <img src={item.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-40 w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
       ) : (
         <div
           className="flex h-40 w-full items-center justify-center font-display text-4xl font-semibold opacity-90"

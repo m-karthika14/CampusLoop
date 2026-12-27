@@ -45,6 +45,17 @@ describe('item listings', () => {
     expect(response.status).toBe(400);
   });
 
+  it('says plainly which required fields are missing', async () => {
+    const agent = await registeredAgent(testApp);
+    const response = await agent.post('/api/v1/items').set('X-Requested-With', 'campusloop').send({ title: 'Valid title' });
+
+    expect(response.status).toBe(400);
+    const missing = response.body.errors.filter((error) => error.message === 'This field is required').map((error) => error.field);
+    expect(missing.sort()).toEqual(['availabilityNote', 'category', 'condition', 'description'].filter((field) => missing.includes(field)).sort());
+    expect(missing).toEqual(expect.arrayContaining(['description', 'availabilityNote']));
+    expect(JSON.stringify(response.body)).not.toMatch(/expected string|received undefined/);
+  });
+
   it('assigns the owner from the session and defaults a new listing to active', async () => {
     const agent = await registeredAgent(testApp);
     const created = await agent.post('/api/v1/items').set('X-Requested-With', 'campusloop').send(validItem);

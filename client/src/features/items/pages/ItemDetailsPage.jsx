@@ -21,7 +21,7 @@ const dateParam = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value ?? '') ? value : 
 function Media({ item }) {
   const tone = toneFor(item.category);
   return item.imageUrl ? (
-    <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />
+    <img src={item.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
   ) : (
     <div className="grid h-full min-h-72 w-full place-items-center font-display text-9xl font-semibold" style={{ backgroundColor: tone.bg, color: tone.fg }} aria-hidden="true">
       {item.category.charAt(0)}
