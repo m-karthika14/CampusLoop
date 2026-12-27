@@ -1,14 +1,20 @@
 # CampusLoop
 
-**Borrow it. Use it. Loop it back.** CampusLoop is a campus peer-to-peer lending app: students list the things they are not using, find what they need, and lend and borrow safely, with every handover confirmed by both people.
+**Live app:** [campus-loop-liard.vercel.app](https://campus-loop-liard.vercel.app/)
 
-> **Live demo:** not deployed from this repository yet. Everything needed is committed; follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (about 15 minutes) and add your address here.
+## Problem
+
+Students often need items like calculators, cameras, lab coats, or sports gear for a short time, while useful items sit unused around campus. Buying something for temporary use can be expensive and wasteful, and informal borrowing can lead to scheduling conflicts or uncertainty about handovers and returns.
+
+## Our Solution
+
+**Borrow it. Use it. Loop it back.** CampusLoop is a campus peer-to-peer lending app where students list items they can lend and find what they need. Students can request items, coordinate approvals, and confirm handovers and returns. Availability checks prevent overlapping approved loans, while reviews and Smart Borrow Match help students find suitable items.
 
 ![CampusLoop landing page](docs/screenshots/01-landing.png)
 
 ## Contents
 
-[What it does](#what-it-does) · [Screenshots](#screenshots) · [How it is built](#how-it-is-built) · [Getting started](#getting-started) · [Configuration](#configuration) · [Scripts](#scripts) · [Testing](#testing) · [Security](#security) · [Project structure](#project-structure) · [Documentation](#documentation) · [Known limitations](#known-limitations) · [AI assistance](#ai-assistance)
+[Problem](#problem) · [Our Solution](#our-solution) · [What it does](#what-it-does) · [Screenshots](#screenshots) · [How it is built](#how-it-is-built) · [Getting started](#getting-started) · [Configuration](#configuration) · [Scripts](#scripts) · [Testing](#testing) · [Security](#security) · [Project structure](#project-structure) · [Documentation](#documentation) · [Known limitations](#known-limitations) · [AI assistance](#ai-assistance)
 
 ## What it does
 
